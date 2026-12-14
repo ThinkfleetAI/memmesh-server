@@ -1,0 +1,18 @@
+[package]
+name = "thinkfleet-install"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Install the ThinkFleet memory engine as an MCP server in Claude Code, Cursor, Codex, OpenClaw, or Hermes."
+
+[[bin]]
+name = "thinkfleet"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "5"
+anyhow = "1"

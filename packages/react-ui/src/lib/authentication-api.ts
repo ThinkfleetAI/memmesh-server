@@ -1,0 +1,66 @@
+import {
+  AuthenticationResponse,
+  ClaimTokenRequest,
+  CreateOtpRequestBody,
+  FederatedAuthnLoginResponse,
+  GetCurrentProjectMemberRoleQuery,
+  ProjectRole,
+  ResetPasswordRequestBody,
+  SignInRequest,
+  SignUpRequest,
+  SwitchPlatformRequest,
+  ThirdPartyAuthnProviderEnum,
+  UserIdentity,
+  VerifyEmailRequestBody,
+} from '@activepieces/shared';
+
+import { api } from '@/lib/api';
+
+export const authenticationApi = {
+  signIn(request: SignInRequest) {
+    return api.post<AuthenticationResponse>(
+      '/v1/authentication/sign-in',
+      request,
+    );
+  },
+  signUp(request: SignUpRequest) {
+    return api.post<AuthenticationResponse>(
+      '/v1/authentication/sign-up',
+      request,
+    );
+  },
+  getFederatedAuthLoginUrl(providerName: ThirdPartyAuthnProviderEnum, identityProvider?: string) {
+    const params: Record<string, string> = { providerName }
+    if (identityProvider) {
+      params.identityProvider = identityProvider
+    }
+    return api.get<FederatedAuthnLoginResponse>(`/v1/authn/federated/login`, params);
+  },
+  getCurrentProjectRole(query: GetCurrentProjectMemberRoleQuery) {
+    return api.get<ProjectRole | null>('/v1/project-members/role', query);
+  },
+  claimThirdPartyRequest(request: ClaimTokenRequest) {
+    return api.post<AuthenticationResponse>(
+      '/v1/authn/federated/claim',
+      request,
+    );
+  },
+  sendOtpEmail(request: CreateOtpRequestBody) {
+    return api.post<void>('/v1/otp', request);
+  },
+  resetPassword(request: ResetPasswordRequestBody) {
+    return api.post<void>('/v1/authn/local/reset-password', request);
+  },
+  verifyEmail(request: VerifyEmailRequestBody) {
+    return api.post<UserIdentity>('/v1/authn/local/verify-email', request);
+  },
+  switchPlatform(request: SwitchPlatformRequest) {
+    return api.post<AuthenticationResponse>(
+      `/v1/authentication/switch-platform`,
+      request,
+    );
+  },
+  getFederatedAuthLogoutUrl() {
+    return api.get<{ logoutUrl: string }>('/v1/authn/federated/logout');
+  },
+};

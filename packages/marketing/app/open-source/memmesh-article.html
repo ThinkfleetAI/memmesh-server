@@ -1,0 +1,731 @@
+<title>Your AI Has Amnesia — MemMesh</title>
+<style>
+  :root {
+    --bg: #F5F6FA;
+    --surface: #FFFFFF;
+    --surface-2: #ECEFF6;
+    --ink: #1A1D28;
+    --ink-soft: #3D4356;
+    --muted: #767D93;
+    --line: #DCE0EC;
+    --line-strong: #C6CCDC;
+    --accent: #C47516;
+    --accent-text: #9B5C0E;
+    --accent-soft: #E7B15E;
+    --cool: #4E6A8E;
+    --cool-soft: #93A6C1;
+    --good: #2F8F66;
+    --warn: #C08427;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+    --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --measure: 41rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0E111B;
+      --surface: #151926;
+      --surface-2: #1C2130;
+      --ink: #E8EAF2;
+      --ink-soft: #AEB4C6;
+      --muted: #7C8398;
+      --line: #262C3C;
+      --line-strong: #313850;
+      --accent: #E4A34A;
+      --accent-text: #E9AF5F;
+      --accent-soft: #C4822B;
+      --cool: #7C97BE;
+      --cool-soft: #4E6A8E;
+      --good: #4FB488;
+      --warn: #E0A94E;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #F5F6FA; --surface: #FFFFFF; --surface-2: #ECEFF6; --ink: #1A1D28;
+    --ink-soft: #3D4356; --muted: #767D93; --line: #DCE0EC; --line-strong: #C6CCDC;
+    --accent: #C47516; --accent-text: #9B5C0E; --accent-soft: #E7B15E; --cool: #4E6A8E;
+    --cool-soft: #93A6C1; --good: #2F8F66; --warn: #C08427;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E111B; --surface: #151926; --surface-2: #1C2130; --ink: #E8EAF2;
+    --ink-soft: #AEB4C6; --muted: #7C8398; --line: #262C3C; --line-strong: #313850;
+    --accent: #E4A34A; --accent-text: #E9AF5F; --accent-soft: #C4822B; --cool: #7C97BE;
+    --cool-soft: #4E6A8E; --good: #4FB488; --warn: #E0A94E;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.72;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .wrap { max-width: var(--measure); margin: 0 auto; padding: 0 24px; }
+
+  /* ---- eyebrows / mono utility ---- */
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .accent-eyebrow { color: var(--accent-text); }
+
+  /* ---- hero ---- */
+  header.hero {
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(120% 90% at 82% -10%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 60%),
+      var(--surface);
+    overflow: hidden;
+    position: relative;
+  }
+  .hero-inner {
+    max-width: var(--measure);
+    margin: 0 auto;
+    padding: 68px 24px 52px;
+    position: relative;
+    z-index: 1;
+  }
+  .hero canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .kicker { margin: 0 0 26px; }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: clamp(2.5rem, 7.5vw, 4rem);
+    line-height: 1.03;
+    letter-spacing: -0.02em;
+    margin: 0 0 22px;
+    text-wrap: balance;
+  }
+  .dek {
+    font-size: clamp(1.15rem, 2.6vw, 1.4rem);
+    line-height: 1.5;
+    color: var(--ink-soft);
+    font-style: italic;
+    margin: 0 0 34px;
+    max-width: 34rem;
+    text-wrap: pretty;
+  }
+  .byline {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .byline .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+
+  /* ---- body ---- */
+  main { padding: 8px 0 0; }
+  section { padding: 6px 0; }
+  p { margin: 0 0 22px; }
+  .lead-cap::first-letter {
+    initial-letter: 3;
+    -webkit-initial-letter: 3;
+    font-weight: 700;
+    margin-right: 12px;
+    color: var(--accent-text);
+  }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    margin: 8px 0 18px;
+    text-wrap: balance;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 1.28rem;
+    line-height: 1.3;
+    margin: 34px 0 10px;
+  }
+  strong { font-weight: 700; color: var(--ink); }
+  em { font-style: italic; }
+  a { color: var(--accent-text); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+  /* section divider: node-edge-node graph glyph */
+  .divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin: 46px auto;
+    color: var(--line-strong);
+  }
+  .divider svg { display: block; }
+
+  .section-head { margin: 40px 0 4px; }
+  .section-head .eyebrow { display: block; margin-bottom: 12px; }
+
+  blockquote {
+    margin: 34px 0;
+    padding: 4px 0 4px 26px;
+    border-left: 3px solid var(--accent);
+    font-size: 1.32rem;
+    line-height: 1.45;
+    font-style: italic;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  /* ---- figure plates ---- */
+  figure {
+    margin: 40px 0;
+    max-width: 54rem;
+    margin-left: 50%;
+    transform: translateX(-50%);
+    width: min(94vw, 54rem);
+  }
+  .plate {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 26px 26px 20px;
+    box-shadow: 0 1px 0 var(--line), 0 12px 30px -22px rgba(20,25,45,0.4);
+  }
+  figure svg { display: block; width: 100%; height: auto; overflow: visible; }
+  figcaption {
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  figcaption b { color: var(--ink-soft); font-weight: 600; }
+
+  /* svg shared classes */
+  .s-ink { fill: var(--ink); }
+  .s-soft { fill: var(--ink-soft); }
+  .s-muted { fill: var(--muted); }
+  .s-accent { fill: var(--accent); }
+  .t-ink { fill: var(--ink); font-family: var(--mono); }
+  .t-soft { fill: var(--ink-soft); font-family: var(--mono); }
+  .t-muted { fill: var(--muted); font-family: var(--mono); }
+  .t-label { font-family: var(--mono); font-size: 12px; letter-spacing: 0.03em; }
+  .t-num { font-family: var(--mono); font-weight: 600; }
+  .ln-edge { stroke: var(--cool); }
+  .ln-line { stroke: var(--line-strong); }
+
+  /* comparison grid table */
+  .cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cmp th, .cmp td { padding: 13px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .cmp thead th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--line-strong); }
+  .cmp tbody th { font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--ink); width: 30%; }
+  .cmp td { color: var(--ink-soft); }
+  .cmp .col-mm { background: color-mix(in oklab, var(--accent) 7%, transparent); }
+  .cmp thead .col-mm { color: var(--accent-text); font-weight: 700; }
+  .mk { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  .mk svg { flex: none; }
+  .mk-yes { color: var(--good); }
+  .mk-part { color: var(--warn); }
+  .mk-no { color: var(--muted); }
+
+  /* pull-list for the four pieces */
+  .recap { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 14px; }
+  .recap li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 14px;
+    align-items: start;
+    font-size: 17px;
+    line-height: 1.55;
+  }
+  .recap .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+    background: color-mix(in oklab, var(--accent) 12%, transparent);
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    align-self: start;
+    margin-top: 3px;
+  }
+
+  footer.end {
+    border-top: 1px solid var(--line);
+    margin-top: 60px;
+    padding: 34px 0 70px;
+  }
+  .end-note {
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+
+  @media (max-width: 620px) {
+    body { font-size: 17.5px; }
+    .cmp tbody th { width: 34%; }
+    figure { border-radius: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1 !important; transform: none !important; }
+  }
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+</style>
+
+<header class="hero">
+  <canvas id="mesh" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <p class="eyebrow accent-eyebrow kicker">On AI Memory &nbsp;/&nbsp; Field Notes</p>
+    <h1>Your AI has amnesia. That&rsquo;s the real problem.</h1>
+    <p class="dek">Why memory &mdash; not bigger models &mdash; is the next frontier, and how we&rsquo;re building it at MemMesh.</p>
+    <div class="byline">
+      <span class="dot"></span>
+      <span>MEMMESH</span>
+      <span>&middot;</span>
+      <span>~9 MIN READ</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <p class="lead-cap">Ask any AI assistant a question today and it will answer brilliantly. Ask it the same question tomorrow and it will have forgotten everything &mdash; who you are, what you decided, the correction you gave it an hour ago. We&rsquo;ve built systems that can reason like a senior expert and remember like a goldfish.</p>
+
+    <p>For a chatbot, that&rsquo;s an annoyance. For an <em>agent</em> &mdash; software meant to act on your behalf over days and weeks &mdash; it&rsquo;s disqualifying. An agent that can&rsquo;t remember can&rsquo;t be trusted with anything that matters, because it will happily re-make a decision you already overruled, re-ask a question you already answered, and contradict itself between Tuesday and Thursday.</p>
+
+    <p>The industry&rsquo;s instinct has been to solve this with scale: bigger context windows, longer prompts, more tokens. A million-token context window <em>sounds</em> like memory. It isn&rsquo;t. It&rsquo;s a bigger desk, not a filing cabinet. Everything on the desk gets swept away when the session ends &mdash; and cramming your entire history into every prompt is slow, expensive, and, counterintuitively, <em>less</em> accurate, because the model drowns in irrelevant detail.</p>
+  </div>
+
+  <figure class="reveal" aria-labelledby="fig1-cap">
+    <div class="plate" id="fig-desk"></div>
+    <figcaption id="fig1-cap"><b>Figure 1 &mdash; A bigger desk is not a filing cabinet.</b> A context window holds everything loose on one surface and clears it at the end of the session. Memory files each fact where it can be found again.</figcaption>
+  </figure>
+
+  <div class="wrap">
+    <p>Memory is a different problem than context. And it&rsquo;s the one that actually determines whether AI becomes genuinely useful or stays a very smart demo.</p>
+
+    <div class="divider" aria-hidden="true">
+      <svg width="132" height="16" viewBox="0 0 132 16" fill="none">
+        <line x1="4" y1="8" x2="60" y2="8" class="ln-line" stroke-width="1"/>
+        <line x1="72" y1="8" x2="128" y2="8" class="ln-line" stroke-width="1"/>
+        <circle cx="4" cy="8" r="2.5" class="s-muted"/>
+        <circle cx="128" cy="8" r="2.5" class="s-muted"/>
+        <circle cx="66" cy="8" r="4.5" fill="var(--accent)"/>
+      </svg>
+    </div>
+
+    <div class="section-head">
+      <span class="eyebrow">01 &nbsp;/&nbsp; The bar</span>
+      <h2>What &ldquo;memory&rdquo; actually has to do</h2>
+    </div>
+    <p>Before comparing tools, it&rsquo;s worth being precise about what a memory system has to accomplish. Most &ldquo;AI memory&rdquo; products do one or two of these well. Very few do all four.</p>
+
+    <h3>1. Remember the right thing</h3>
+    <p>Not every message is worth keeping. A real system decides what&rsquo;s a durable fact (&ldquo;the customer is on the Enterprise plan&rdquo;), what&rsquo;s a fleeting detail (&ldquo;show me that in dark mode&rdquo;), and what&rsquo;s noise. Save everything and you&rsquo;ve built a slower search engine. Save nothing useful and you&rsquo;ve built nothing.</p>
+
+    <h3>2. Recall precisely</h3>
+    <p>When the AI needs a fact, it needs <em>that</em> fact &mdash; not the ten semantically-similar paragraphs a naive vector search returns. Precision at recall is the whole ballgame, because precise retrieval is what lets a small, cheap model perform like a frontier model <em>on your domain</em>: feed it the three exact facts it needs instead of thirty noisy ones, and accuracy and cost both move the right way.</p>
+
+    <h3>3. Reason over what it remembers</h3>
+    <p>Facts don&rsquo;t live in isolation. &ldquo;Sarah manages the Q3 launch&rdquo; and &ldquo;the Q3 launch slipped to October&rdquo; should let the AI answer &ldquo;when is Sarah&rsquo;s launch?&rdquo; &mdash; a question no single stored sentence contains. That takes structure, not just a pile of text.</p>
+
+    <h3>4. Resolve contradiction and change</h3>
+    <p>Facts expire. People change jobs, plans slip, preferences reverse. A system that can&rsquo;t tell that today&rsquo;s fact supersedes last month&rsquo;s isn&rsquo;t a memory &mdash; it&rsquo;s a hoard. Keep these four in mind, because they&rsquo;re the axes that separate the current crop of tools.</p>
+  </div>
+
+  <figure class="reveal" aria-labelledby="fig2-cap">
+    <div class="plate">
+      <div style="overflow-x:auto;">
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th scope="col">The four jobs</th>
+            <th scope="col">Vector DB</th>
+            <th scope="col">Memory layer</th>
+            <th scope="col" class="col-mm">MemMesh</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Remember the right thing</th>
+            <td><span class="mk mk-no"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="4" y1="6.5" x2="9" y2="6.5" stroke="currentColor" stroke-width="1.4"/></svg>None</span><div style="margin-top:4px">Stores whatever you embed</div></td>
+            <td><span class="mk mk-yes"><svg width="13" height="13" viewBox="0 0 13 13"><path d="M3 7l2.6 2.6L10 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Yes</span><div style="margin-top:4px">Extracts facts</div></td>
+            <td class="col-mm"><span class="mk mk-yes"><svg width="13" height="13" viewBox="0 0 13 13"><path d="M3 7l2.6 2.6L10 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Yes</span><div style="margin-top:4px">Extract + noise filter + consolidate</div></td>
+          </tr>
+          <tr>
+            <th scope="row">Recall precisely</th>
+            <td><span class="mk mk-part"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 1.3a5.2 5.2 0 0 1 0 10.4z" fill="currentColor"/></svg>Partial</span><div style="margin-top:4px">Similarity, not precision</div></td>
+            <td><span class="mk mk-part"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 1.3a5.2 5.2 0 0 1 0 10.4z" fill="currentColor"/></svg>Partial</span><div style="margin-top:4px">Flat per-user store</div></td>
+            <td class="col-mm"><span class="mk mk-yes"><svg width="13" height="13" viewBox="0 0 13 13"><path d="M3 7l2.6 2.6L10 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Yes</span><div style="margin-top:4px">Domain-scoped brains</div></td>
+          </tr>
+          <tr>
+            <th scope="row">Reason over relationships</th>
+            <td><span class="mk mk-no"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="4" y1="6.5" x2="9" y2="6.5" stroke="currentColor" stroke-width="1.4"/></svg>None</span></td>
+            <td><span class="mk mk-part"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 1.3a5.2 5.2 0 0 1 0 10.4z" fill="currentColor"/></svg>Shallow</span></td>
+            <td class="col-mm"><span class="mk mk-yes"><svg width="13" height="13" viewBox="0 0 13 13"><path d="M3 7l2.6 2.6L10 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Yes</span><div style="margin-top:4px">Knowledge graph + multi-hop walk</div></td>
+          </tr>
+          <tr>
+            <th scope="row">Resolve change over time</th>
+            <td><span class="mk mk-no"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="4" y1="6.5" x2="9" y2="6.5" stroke="currentColor" stroke-width="1.4"/></svg>None</span></td>
+            <td><span class="mk mk-part"><svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 1.3a5.2 5.2 0 0 1 0 10.4z" fill="currentColor"/></svg>Some</span></td>
+            <td class="col-mm"><span class="mk mk-yes"><svg width="13" height="13" viewBox="0 0 13 13"><path d="M3 7l2.6 2.6L10 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Yes</span><div style="margin-top:4px">Dated edges + supersession</div></td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+    <figcaption id="fig2-cap"><b>Figure 2 &mdash; The four jobs, across three kinds of tool.</b> Marks are paired with words, not color alone. &ldquo;Partial&rdquo; means the capability exists but shallowly.</figcaption>
+  </figure>
+
+  <div class="wrap">
+    <div class="divider" aria-hidden="true">
+      <svg width="132" height="16" viewBox="0 0 132 16" fill="none">
+        <line x1="4" y1="8" x2="60" y2="8" class="ln-line" stroke-width="1"/>
+        <line x1="72" y1="8" x2="128" y2="8" class="ln-line" stroke-width="1"/>
+        <circle cx="4" cy="8" r="2.5" class="s-muted"/>
+        <circle cx="128" cy="8" r="2.5" class="s-muted"/>
+        <circle cx="66" cy="8" r="4.5" fill="var(--accent)"/>
+      </svg>
+    </div>
+
+    <div class="section-head">
+      <span class="eyebrow">02 &nbsp;/&nbsp; The landscape</span>
+      <h2>The current tools, honestly</h2>
+    </div>
+    <p>The AI-memory space has gotten crowded, and there&rsquo;s genuinely good work in it. A fair map:</p>
+
+    <p><strong>Vector databases</strong> (Pinecone, Weaviate, pgvector) are the substrate, not the solution. They store embeddings and do similarity search well. But a vector store doesn&rsquo;t know what&rsquo;s worth remembering, doesn&rsquo;t model relationships, and doesn&rsquo;t handle contradiction. It answers &ldquo;what&rsquo;s similar?&rdquo; &mdash; not &ldquo;what&rsquo;s true, now, about this entity?&rdquo; Most teams that &ldquo;added memory&rdquo; really added a vector store and discovered jobs 1, 3, and 4 were still unsolved.</p>
+
+    <p><strong>Memory layers</strong> (Mem0, Zep, LangMem) are a real step up. They add fact extraction, some temporal awareness, and a cleaner API than rolling your own. If you want lightweight per-user memory on a single chatbot, they&rsquo;re a reasonable choice and we respect the work. Where they tend to stop: memory is a flat per-user store, relationship modeling is shallow, and there&rsquo;s no real story for isolating, combining, or <em>sourcing</em> memory across many domains and systems. They make one assistant remember one user &mdash; valuable, and a fraction of the problem.</p>
+
+    <p><strong>Agent frameworks with memory bolted on</strong> (LangChain, LlamaIndex, Letta/MemGPT) give you primitives and patterns, and some of the memory-management work is genuinely interesting. But &ldquo;here are the building blocks&rdquo; is not &ldquo;here is a memory system.&rdquo; You&rsquo;re still the one deciding what to store, how to structure it, how to keep it clean, and how to feed it back in &mdash; which is exactly the hard part.</p>
+
+    <p>None of this is bad. It&rsquo;s partial. Everyone shipped a piece. The question we kept running into was: what does memory look like when you treat it as <em>the product</em> &mdash; infrastructure you own &mdash; rather than a feature you sprinkle on one app? That&rsquo;s what we&rsquo;ve been building. Four pieces do the work.</p>
+
+    <div class="divider" aria-hidden="true">
+      <svg width="132" height="16" viewBox="0 0 132 16" fill="none">
+        <line x1="4" y1="8" x2="60" y2="8" class="ln-line" stroke-width="1"/>
+        <line x1="72" y1="8" x2="128" y2="8" class="ln-line" stroke-width="1"/>
+        <circle cx="4" cy="8" r="2.5" class="s-muted"/>
+        <circle cx="128" cy="8" r="2.5" class="s-muted"/>
+        <circle cx="66" cy="8" r="4.5" fill="var(--accent)"/>
+      </svg>
+    </div>
+
+    <div class="section-head">
+      <span class="eyebrow">03 &nbsp;/&nbsp; How MemMesh is built</span>
+      <h2>Four pieces, one conviction</h2>
+    </div>
+    <p>The through-line under everything below: <em>memory is infrastructure you should own, not a feature you rent inside someone else&rsquo;s app.</em> Here&rsquo;s how the pieces fit together before we take them one at a time.</p>
+  </div>
+
+  <figure class="reveal" aria-labelledby="fig3-cap">
+    <div class="plate" id="fig-arch"></div>
+    <figcaption id="fig3-cap"><b>Figure 3 &mdash; The MemMesh architecture.</b> The <b>Flow</b> layer ingests from the systems you already use; each <b>Brain</b> is an isolated store with its own <b>knowledge graph</b>; the <b>Mesh Router</b> federates brains at query time without merging them.</figcaption>
+  </figure>
+
+  <div class="wrap">
+    <h2 style="margin-top:44px">1. Brains &mdash; memory that knows its own boundaries</h2>
+    <p>A <em>brain</em> is an isolated, self-contained memory &mdash; its own facts, its own knowledge graph, its own retrieval. You don&rsquo;t get one undifferentiated pool of everything the AI has ever seen. You get as many brains as you need, each owning a domain.</p>
+    <p>Why does isolation matter so much? Because mixing domains destroys precision. A brain built on your company&rsquo;s SEC filings should never blur its facts with a brain holding a customer&rsquo;s support history. Scope retrieval to the right brain and every query starts from a clean, relevant, uncontaminated set &mdash; which is exactly what lets a cheap model punch above its weight. Isolation isn&rsquo;t a security feature bolted on the side; it&rsquo;s what makes recall accurate in the first place.</p>
+    <p>A brain is also where specialization lives: each can carry its own tools, behaviors, and retrieval tuning, so a &ldquo;financial filings&rdquo; brain and a &ldquo;customer conversations&rdquo; brain don&rsquo;t just hold different facts &mdash; they <em>think</em> differently about their domains. One product&rsquo;s memory becomes many purpose-built experts instead of one overwhelmed generalist.</p>
+
+    <h2>2. The knowledge graph &mdash; structure, not a pile of sentences</h2>
+    <p>This is where MemMesh diverges hardest from vector-only approaches. Under every brain is a knowledge graph: entities &mdash; people, companies, projects, dates &mdash; connected by typed, <em>dated</em> relationships. Structure buys three things vector search fundamentally can&rsquo;t.</p>
+    <p><strong>Multi-hop reasoning.</strong> &ldquo;When is Sarah&rsquo;s launch?&rdquo; means walking from Sarah &rarr; the launch she owns &rarr; the launch&rsquo;s date. No single stored sentence answers it; a graph walk does. We measured this directly &mdash; on relationship-chain questions, retrieval with the graph walk <em>off</em> answered none of them; with it <em>on</em>, it answered them all, including three-hop chains. That&rsquo;s not a tuning gain. It&rsquo;s a capability that either exists or doesn&rsquo;t.</p>
+  </div>
+
+  <figure class="reveal" aria-labelledby="fig4-cap">
+    <div class="plate" id="fig-chart"></div>
+    <figcaption id="fig4-cap"><b>Figure 4 &mdash; Same facts, same retrieval &mdash; one switch.</b> Relationship-chain questions answered on an internal evaluation, with the graph walk disabled vs. enabled. The facts were always present; without structure they couldn&rsquo;t be connected. <b>Directional internal result.</b></figcaption>
+  </figure>
+
+  <div class="wrap">
+    <p><strong>Time.</strong> Relationships carry dates and are resolved against them. &ldquo;The launch slipped to October&rdquo; doesn&rsquo;t overwrite &ldquo;the launch is in August&rdquo; &mdash; the graph knows the second fact came later and supersedes the first. The AI can answer &ldquo;when <em>was</em> it planned?&rdquo; and &ldquo;when is it <em>now</em>?&rdquo; as different questions, because the timeline is modeled, not flattened.</p>
+    <p><strong>Clean vocabulary.</strong> Raw extraction produces a mess &mdash; dozens of ways to phrase the same relationship. We canonicalize aggressively, collapsing a predicate vocabulary of nearly a thousand variants down to a few hundred, so &ldquo;works at,&rdquo; &ldquo;employed by,&rdquo; and &ldquo;is at&rdquo; become one edge the graph can reason over instead of three it can&rsquo;t.</p>
+
+    <blockquote>A vector store tells you which documents <em>look</em> relevant. The graph tells you what&rsquo;s actually true, how the pieces connect, and when each fact held. That&rsquo;s the difference between search and memory.</blockquote>
+
+    <h2>3. The Mesh Router &mdash; brains that talk to each other</h2>
+    <p>Isolation is essential &mdash; but rigid isolation would be a cage. Some questions genuinely span domains: your support brain and your product-docs brain need to be consulted together to answer a real question.</p>
+    <p>The Mesh Router federates brains without merging them. It routes a query to the brains that matter, links entities <em>across</em> brain boundaries at query time (recognizing that &ldquo;Acme Corp&rdquo; in one brain is the same &ldquo;Acme, Inc.&rdquo; in another), and composes the answer &mdash; while each brain keeps its own storage, isolation, and access rules intact.</p>
+    <p>It&rsquo;s also what makes memory <em>shareable</em> beyond one organization. Because brains are self-contained and speak a common protocol, a brain can be published and consumed like any other capability &mdash; a specialized domain memory built by one team, made available to another over the router. The long-term shape here is a <em>super-brain</em>: many domain experts federated into one, none contaminating the others. No memory layer we know of treats &ldquo;combine specialized memories without merging them&rdquo; as a first-class problem; most don&rsquo;t have the concept of separate memories to begin with.</p>
+
+    <h2>4. The Flow tool &mdash; memory has to come from somewhere</h2>
+    <p>Here&rsquo;s the part almost everyone skips, and it decides whether any of this matters in the real world: <strong>the interesting facts about your business don&rsquo;t live in your chat logs.</strong> They live in SharePoint, Google Drive, Notion, your CRM, your ticketing system, your warehouse. A memory system that only remembers what happened <em>inside the chat window</em> is remembering the least important 5% of what your organization knows.</p>
+    <p>Flow is a managed ingestion layer &mdash; built on a connector fabric spanning hundreds of third-party systems &mdash; that continuously pulls from those sources, runs the content through the same extract&ndash;structure&ndash;deduplicate pipeline as everything else, and lands it as clean facts in the right brain. Connect Google Drive and your policy documents become queryable memory. Connect your CRM and every account&rsquo;s history becomes recallable, structured, and reasoned-over &mdash; not a document dump, but facts in a graph.</p>
+    <p>And because ingestion respects source permissions, the brain doesn&rsquo;t become a backdoor around your existing access controls: what you couldn&rsquo;t see in SharePoint, you can&rsquo;t extract from the brain. This is the piece that turns &ldquo;a chatbot that remembers our conversation&rdquo; into &ldquo;an AI that knows what our company knows&rdquo; &mdash; and the piece a bolt-on library structurally can&rsquo;t offer, because it needs the connectors, the sync orchestration, and the permission mirroring to all be part of the same system.</p>
+
+    <div class="divider" aria-hidden="true">
+      <svg width="132" height="16" viewBox="0 0 132 16" fill="none">
+        <line x1="4" y1="8" x2="60" y2="8" class="ln-line" stroke-width="1"/>
+        <line x1="72" y1="8" x2="128" y2="8" class="ln-line" stroke-width="1"/>
+        <circle cx="4" cy="8" r="2.5" class="s-muted"/>
+        <circle cx="128" cy="8" r="2.5" class="s-muted"/>
+        <circle cx="66" cy="8" r="4.5" fill="var(--accent)"/>
+      </svg>
+    </div>
+
+    <div class="section-head">
+      <span class="eyebrow">04 &nbsp;/&nbsp; Where this leaves the comparison</span>
+      <h2>The honest version</h2>
+    </div>
+    <p>To be fair rather than sellsy: if your entire need is &ldquo;let one chatbot remember one user across sessions,&rdquo; you do not need MemMesh, and a lightweight memory layer will serve you well. Reach for the simplest thing that solves your problem.</p>
+    <p>MemMesh is built for the harder version &mdash; the one that shows up the moment you&rsquo;re serious about agents:</p>
+
+    <ul class="recap">
+      <li><span class="tag">Brains</span><span>You have <strong>many domains</strong> that must not contaminate each other.</span></li>
+      <li><span class="tag">Graph</span><span>You need answers that require <strong>connecting facts and respecting time</strong>, not just matching text.</span></li>
+      <li><span class="tag">Mesh Router</span><span>You need those specialized memories to <strong>work together on demand</strong> without merging into mush.</span></li>
+      <li><span class="tag">Flow</span><span>Your real knowledge lives in <strong>the systems you already use</strong>, not the chat window.</span></li>
+    </ul>
+
+    <p style="margin-top:30px">When you own your AI&rsquo;s memory &mdash; when retrieval is precise, structured, current, and sourced from everything your organization actually knows &mdash; something surprising falls out of it. A small, cheap model, handed exactly the right facts, matches a frontier model on your domain. The bottleneck was never the model&rsquo;s intelligence. It was its amnesia.</p>
+
+    <blockquote>The models are already smart enough. The next leap isn&rsquo;t a bigger brain. It&rsquo;s giving the one we have something to remember.</blockquote>
+  </div>
+
+  <footer class="end">
+    <div class="wrap">
+      <p class="end-note">MemMesh is a memory platform for AI agents &mdash; isolated Brains, a temporal Knowledge Graph, a Mesh Router that federates them, and managed ingestion from the systems you already use. If you&rsquo;re building agents that need to remember, we&rsquo;d love to compare notes.</p>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function cssvar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+  /* ---------- reveal on scroll ---------- */
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+
+  /* ---------- hero node mesh ---------- */
+  var cv = document.getElementById('mesh');
+  if (cv) {
+    var ctx = cv.getContext('2d');
+    var nodes = [], W, H, DPR = Math.min(window.devicePixelRatio || 1, 2);
+    // deterministic pseudo-random (Date.now/Math.random avoided; fixed seed)
+    var seed = 20260806;
+    function rnd(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+    function resize() {
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+    }
+    function build() {
+      nodes = [];
+      var n = Math.max(14, Math.floor(W / 46));
+      for (var i=0;i<n;i++){
+        nodes.push({ x: rnd()*W, y: rnd()*H,
+          vx: (rnd()-0.5)*0.18, vy: (rnd()-0.5)*0.18,
+          r: 1.3 + rnd()*1.7, lit: rnd() > 0.82 });
+      }
+    }
+    function frame() {
+      var edge = cssvar('--cool') || '#4E6A8E';
+      var acc = cssvar('--accent') || '#C47516';
+      var mut = cssvar('--muted') || '#767D93';
+      ctx.clearRect(0,0,W,H);
+      for (var i=0;i<nodes.length;i++){
+        var a = nodes[i];
+        a.x += a.vx; a.y += a.vy;
+        if (a.x < 0 || a.x > W) a.vx *= -1;
+        if (a.y < 0 || a.y > H) a.vy *= -1;
+        for (var j=i+1;j<nodes.length;j++){
+          var b = nodes[j], dx=a.x-b.x, dy=a.y-b.y, d=Math.sqrt(dx*dx+dy*dy);
+          if (d < 118){
+            ctx.globalAlpha = (1 - d/118) * 0.5;
+            ctx.strokeStyle = edge; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      for (var k=0;k<nodes.length;k++){
+        var p = nodes[k];
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fillStyle = p.lit ? acc : mut; ctx.globalAlpha = p.lit ? 0.95 : 0.5;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (!reduce) raf = requestAnimationFrame(frame);
+    }
+    var raf;
+    function start(){ resize(); build(); frame(); }
+    window.addEventListener('resize', function(){ cancelAnimationFrame(raf); start(); });
+    start();
+  }
+})();
+</script>
+
+<script>
+/* ---------- Figure 1: bigger desk vs filing cabinet (conceptual) ---------- */
+(function(){
+  var el = document.getElementById('fig-desk');
+  if(!el) return;
+  el.innerHTML = ''
+  + '<svg viewBox="0 0 640 260" role="img" aria-label="A context window holds loose cards on one surface that get cleared; memory files each fact in a retrievable store.">'
+  // titles
+  + '<text x="20" y="26" class="t-label" fill="var(--muted)">CONTEXT WINDOW</text>'
+  + '<text x="20" y="42" class="t-label" fill="var(--muted)" font-size="10.5" opacity="0.8">holds everything loose &middot; cleared at session end</text>'
+  + '<text x="372" y="26" class="t-label" fill="var(--accent-text)">MEMORY</text>'
+  + '<text x="372" y="42" class="t-label" fill="var(--muted)" font-size="10.5" opacity="0.8">filed where it can be found again</text>'
+  // divider
+  + '<line x1="320" y1="60" x2="320" y2="240" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>'
+  // LEFT: the "desk" surface with scattered cards, some sliding off
+  + '<rect x="20" y="150" width="270" height="8" rx="2" fill="var(--line-strong)"/>'
+  + scatter(46,96,-8) + scatter(120,80,5) + scatter(196,104,-4) + scatter(90,120,10)
+  // one card falling off the edge
+  + '<g transform="translate(250,168) rotate(22)" opacity="0.55">' + card(0,0) + '</g>'
+  + '<text x="150" y="196" class="t-label" fill="var(--muted)" font-size="10" text-anchor="middle" opacity="0.8">&darr; swept away</text>'
+  // RIGHT: filing / graph store — indexed drawers with lit facts
+  + drawer(372,72,'PLANS') + drawer(372,110,'PEOPLE') + drawer(372,148,'ACCTS')
+  // a small graph glyph beside drawers
+  + '<g transform="translate(540,150)">'
+  +   '<line x1="0" y1="-34" x2="34" y2="-8" stroke="var(--cool)" stroke-width="1.4"/>'
+  +   '<line x1="34" y1="-8" x2="8" y2="34" stroke="var(--cool)" stroke-width="1.4"/>'
+  +   '<line x1="0" y1="-34" x2="8" y2="34" stroke="var(--cool)" stroke-width="1.4"/>'
+  +   '<circle cx="0" cy="-34" r="5" fill="var(--accent)"/>'
+  +   '<circle cx="34" cy="-8" r="5" fill="var(--muted)"/>'
+  +   '<circle cx="8" cy="34" r="5" fill="var(--muted)"/>'
+  + '</g>'
+  + '</svg>';
+
+  function card(x,y){ return '<rect x="'+x+'" y="'+y+'" width="52" height="34" rx="4" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="1"/>'
+    + '<line x1="'+(x+8)+'" y1="'+(y+12)+'" x2="'+(x+40)+'" y2="'+(y+12)+'" stroke="var(--muted)" stroke-width="1.4" opacity="0.6"/>'
+    + '<line x1="'+(x+8)+'" y1="'+(y+22)+'" x2="'+(x+32)+'" y2="'+(y+22)+'" stroke="var(--muted)" stroke-width="1.4" opacity="0.4"/>'; }
+  function scatter(x,y,rot){ return '<g transform="translate('+x+','+y+') rotate('+rot+')">'+card(0,0)+'</g>'; }
+  function drawer(x,y,label){ return '<g>'
+    + '<rect x="'+x+'" y="'+y+'" width="248" height="30" rx="5" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="1"/>'
+    + '<circle cx="'+(x+16)+'" cy="'+(y+15)+'" r="4" fill="var(--accent)"/>'
+    + '<text x="'+(x+30)+'" y="'+(y+19)+'" class="t-label" fill="var(--ink-soft)" font-size="11">'+label+'</text>'
+    + '<rect x="'+(x+210)+'" y="'+(y+11)+'" width="26" height="8" rx="2" fill="var(--line-strong)"/>'
+    + '</g>'; }
+})();
+</script>
+
+<script>
+/* ---------- Figure 3: architecture ---------- */
+(function(){
+  var el = document.getElementById('fig-arch');
+  if(!el) return;
+  function src(x,y,label){ return '<g>'
+    + '<rect x="'+x+'" y="'+y+'" width="120" height="30" rx="6" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="1"/>'
+    + '<text x="'+(x+60)+'" y="'+(y+19)+'" class="t-label" fill="var(--ink-soft)" font-size="11" text-anchor="middle">'+label+'</text>'
+    + '</g>'; }
+  function brain(x,y,label,sub){ return '<g>'
+    + '<rect x="'+x+'" y="'+y+'" width="150" height="86" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>'
+    + '<text x="'+(x+16)+'" y="'+(y+22)+'" class="t-label" fill="var(--accent-text)" font-size="11" font-weight="600">'+label+'</text>'
+    + '<text x="'+(x+16)+'" y="'+(y+37)+'" class="t-label" fill="var(--muted)" font-size="9.5">'+sub+'</text>'
+    // mini knowledge graph inside
+    + '<g transform="translate('+(x+30)+','+(y+58)+')">'
+    +   '<line x1="0" y1="0" x2="34" y2="-10" stroke="var(--cool)" stroke-width="1.2"/>'
+    +   '<line x1="34" y1="-10" x2="70" y2="6" stroke="var(--cool)" stroke-width="1.2"/>'
+    +   '<line x1="34" y1="-10" x2="46" y2="18" stroke="var(--cool)" stroke-width="1.2"/>'
+    +   '<line x1="0" y1="0" x2="46" y2="18" stroke="var(--cool)" stroke-width="1.2"/>'
+    +   '<circle cx="0" cy="0" r="4" fill="var(--muted)"/>'
+    +   '<circle cx="34" cy="-10" r="4.5" fill="var(--accent)"/>'
+    +   '<circle cx="70" cy="6" r="4" fill="var(--muted)"/>'
+    +   '<circle cx="46" cy="18" r="4" fill="var(--muted)"/>'
+    + '</g>'
+    + '</g>'; }
+  function arrow(x1,y1,x2,y2){ return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="var(--line-strong)" stroke-width="1.4" marker-end="url(#ah)"/>'; }
+
+  el.innerHTML = ''
+  + '<svg viewBox="0 0 660 380" role="img" aria-label="Third-party sources flow into the ingestion layer, which lands clean facts into isolated brains, each with its own knowledge graph; the Mesh Router federates the brains for a query.">'
+  + '<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0l6 3-6 3z" fill="var(--line-strong)"/></marker></defs>'
+  // row labels
+  + '<text x="20" y="24" class="t-label" fill="var(--muted)" font-size="10.5">SOURCES</text>'
+  + '<text x="20" y="120" class="t-label" fill="var(--muted)" font-size="10.5">FLOW &middot; INGEST</text>'
+  + '<text x="20" y="206" class="t-label" fill="var(--muted)" font-size="10.5">BRAINS &middot; ISOLATED + KG</text>'
+  + '<text x="20" y="332" class="t-label" fill="var(--muted)" font-size="10.5">MESH ROUTER</text>'
+  // sources row
+  + src(40,34,'SharePoint') + src(180,34,'Drive / Notion') + src(320,34,'CRM') + src(460,34,'Warehouse')
+  // arrows to flow
+  + arrow(100,66,180,94) + arrow(240,66,250,94) + arrow(380,66,330,94) + arrow(520,66,400,94)
+  // flow bar
+  + '<rect x="150" y="96" width="360" height="40" rx="10" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="1"/>'
+  + '<text x="330" y="121" class="t-label" fill="var(--ink-soft)" font-size="11" text-anchor="middle">extract &rarr; structure &rarr; dedupe &rarr; respect permissions</text>'
+  // arrows flow -> brains
+  + arrow(240,138,150,178) + arrow(330,138,330,178) + arrow(420,138,510,178)
+  // brains row
+  + brain(75,178,'FILINGS','SEC &middot; financial') + brain(255,178,'ACCOUNTS','CRM &middot; support') + brain(435,178,'POLICY','docs &middot; wiki')
+  // arrows brains -> router
+  + arrow(150,266,300,300) + arrow(330,266,330,300) + arrow(510,266,360,300)
+  // router bar
+  + '<rect x="150" y="302" width="360" height="42" rx="11" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>'
+  + '<text x="330" y="322" class="t-label" fill="var(--accent-text)" font-size="11" text-anchor="middle" font-weight="600">route &middot; link entities across brains &middot; compose</text>'
+  + '<text x="330" y="337" class="t-label" fill="var(--muted)" font-size="9.5" text-anchor="middle">one answer &mdash; brains stay isolated</text>'
+  + '<circle cx="330" cy="366" r="4" fill="var(--accent)"/>'
+  + '<text x="344" y="370" class="t-label" fill="var(--muted)" font-size="10">&rarr; agent / app query</text>'
+  + '</svg>';
+})();
+</script>
+
+<script>
+/* ---------- Figure 4: search vs memory bar chart (horizontal) ---------- */
+(function(){
+  var el = document.getElementById('fig-chart');
+  if(!el) return;
+  var total = 8;
+  // data: relationship-chain questions answered
+  var rows = [
+    { label: 'GRAPH WALK OFF', val: 0, emphasis: false },
+    { label: 'GRAPH WALK ON',  val: 8, emphasis: true }
+  ];
+  var X0 = 170, X1 = 600, y0 = 60, rowH = 78, barH = 34;
+  function x(v){ return X0 + (v/total) * (X1 - X0); }
+
+  var svg = '<svg viewBox="0 0 640 250" role="img" aria-label="Relationship-chain questions answered: graph walk off answered 0 of 8; graph walk on answered 8 of 8.">';
+  svg += '<text x="20" y="30" class="t-label" fill="var(--ink-soft)" font-size="12.5" font-weight="600">Relationship-chain questions answered</text>';
+  svg += '<text x="20" y="47" class="t-label" fill="var(--muted)" font-size="10.5">internal evaluation &middot; identical facts &amp; retrieval &middot; n = 8</text>';
+  // gridline at full
+  svg += '<line x1="'+x(8)+'" y1="'+(y0-6)+'" x2="'+x(8)+'" y2="'+(y0+rowH+barH)+'" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/>';
+  svg += '<text x="'+x(8)+'" y="'+(y0+rowH+barH+18)+'" class="t-label" fill="var(--muted)" font-size="10" text-anchor="middle">8 / 8</text>';
+  svg += '<text x="'+X0+'" y="'+(y0+rowH+barH+18)+'" class="t-label" fill="var(--muted)" font-size="10" text-anchor="middle">0</text>';
+
+  rows.forEach(function(r,i){
+    var cy = y0 + i*rowH;
+    // label
+    svg += '<text x="'+(X0-16)+'" y="'+(cy+barH/2+4)+'" class="t-label" fill="'+(r.emphasis?'var(--accent-text)':'var(--muted)')+'" font-size="11" text-anchor="end" font-weight="'+(r.emphasis?'600':'400')+'">'+r.label+'</text>';
+    // track
+    svg += '<rect x="'+X0+'" y="'+cy+'" width="'+(X1-X0)+'" height="'+barH+'" rx="6" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1"/>';
+    // value bar
+    if (r.val > 0){
+      svg += '<rect x="'+X0+'" y="'+cy+'" width="'+(x(r.val)-X0)+'" height="'+barH+'" rx="6" fill="var(--accent)"/>';
+    } else {
+      // zero-state marker
+      svg += '<line x1="'+(X0+2)+'" y1="'+(cy+6)+'" x2="'+(X0+2)+'" y2="'+(cy+barH-6)+'" stroke="var(--muted)" stroke-width="2"/>';
+    }
+    // value label
+    var vx = r.val>0 ? x(r.val)-12 : X0+16;
+    var anchor = r.val>0 ? 'end' : 'start';
+    var vfill = r.val>0 ? 'var(--surface)' : 'var(--muted)';
+    svg += '<text x="'+vx+'" y="'+(cy+barH/2+5)+'" class="t-num" font-family="var(--mono)" font-size="15" fill="'+vfill+'" text-anchor="'+anchor+'">'+r.val+' / 8</text>';
+  });
+  svg += '</svg>';
+  el.innerHTML = svg;
+})();
+</script>

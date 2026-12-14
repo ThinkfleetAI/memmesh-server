@@ -1,0 +1,17 @@
+MemMesh
+Copyright 2026 ThinkFleet
+
+This product is built on Activepieces.
+Copyright (c) 2020-2024 Activepieces Inc.
+Activepieces-derived code is licensed under the "MIT Expat" license, except for
+the directories Activepieces designates for its enterprise license. See LICENSE.
+
+MemMesh's own commercial-core directories are source-available under the
+Elastic License 2.0, not MIT:
+  * packages/server/api/src/app/license/
+  * packages/server/api/src/app/chatbot/agent-memory/billing/
+Each carries its own LICENSE file; see LICENSING.md and
+licenses/ELASTIC-LICENSE-2.0.txt.
+
+Third-party components incorporated into this software are licensed under the
+original license provided by the owner of the applicable component.

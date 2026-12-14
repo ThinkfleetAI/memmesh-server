@@ -1,0 +1,36 @@
+# MemMesh
+
+> A persistent, on-device memory layer for AI agents that remembers across sessions, forecasts what happens next, and stays compliant.
+
+MemMesh is a **memory + prediction engine** for AI agents. Where vector-recall
+memory layers (e.g. Mem0, Zep) only store and retrieve, MemMesh also **predicts
+what a subject will do next** — calibrated, with provenance — and **abstains**
+when the signal is too thin to guess. Built by ThinkFleet.
+
+## What makes MemMesh different
+- **Predicts, not just recalls.** Declare any target (a churn event, a next-order
+  amount, a next-visit time, an anomaly) and MemMesh predicts it from the
+  subject's history. No model to pick.
+- **Calibrated + abstains.** A stated 80% means ~80% in reality, and "I don't
+  know yet" is a first-class answer — critical for regulated use.
+- **Emergent behavior discovery.** Finds behaviors nobody predefined, with
+  prevalence, stability, and evidence.
+- **Provenance + bi-temporal audit** on every prediction (EU AI Act aligned).
+- **Private by default**, MCP server + TypeScript SDK, open source.
+
+## Use cases
+AI agents & copilots (persistent memory via MCP), customer/revenue intelligence
+(churn, next-best-action), personalization, and regulated verticals (health /
+finance decision-support).
+
+## Links
+- Docs: https://docs.memmesh.ai
+- Compare vs other memory layers: https://memmesh.ai/compare
+- Pricing: https://memmesh.ai/pricing
+- App / sign up: https://app.memmesh.ai
+- TypeScript SDK: `@thinkfleet/memory-sdk` (npm)
+- MCP: install into Claude Code, Cursor, or Codex
+
+## Pricing (USD / month)
+Free $0 · Starter $19 · Growth $79 · Pro $249 · Enterprise (custom). Yearly = 10×
+monthly (two months free).

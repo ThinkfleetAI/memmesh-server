@@ -1,0 +1,112 @@
+---
+title: "API Reference Overview"
+description: "How to reach the MemMesh engine over HTTP, and where the endpoint reference lives."
+---
+
+import { Callout } from "nextra/components";
+
+# API Reference Overview
+
+Most integrations talk to MemMesh through [MCP](/integrations/mcp-overview)
+or the [TypeScript SDK](/integrations/sdk-typescript). For direct HTTP
+access, this section documents the engine's REST surface.
+
+## Base URL
+
+- **Self-hosted engine:** `http://localhost:3000`
+- **Hosted cloud:** `https://app.memmesh.ai`
+
+Every REST route is project-scoped and lives under
+`/api/v1/projects/{projectId}/…`. The `/api` prefix is added at the gateway;
+the engine registers the routes under `/v1/projects/{projectId}/…` internally.
+
+The MCP endpoint is mounted at
+`<base>/api/v1/projects/{projectId}/mcp-server`.
+
+## Authentication
+
+Requests authenticate with a **Bearer token** in the `Authorization` header.
+
+```bash
+curl https://app.memmesh.ai/api/v1/projects/$PROJECT_ID/... \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json"
+```
+
+Read routes require the `READ_MEMORY` permission; write and admin routes
+require `WRITE_MEMORY`. A few surfaces are additionally entitlement-gated —
+see the individual pages (compliance requires the `memory.compliance`
+entitlement; the health estimators require the healthcare pack).
+
+## Endpoint reference
+
+Every path below is relative to `/api/v1/projects/{projectId}`.
+
+### Memory
+
+| Surface | Endpoint | Reference |
+|---|---|---|
+| Observe / search / recall / save / list | MCP tools on `/mcp-server` | [Memory API](/api-reference/memory-api) |
+| Admin list / create / confirm / promote / search | `/admin/memory`, `/admin/memory/search` | [Memory API](/api-reference/memory-api) |
+| Media ingest (image / audio / doc) | `POST /memory/media` | [Memory API](/api-reference/memory-api) |
+| Typed attributes + accumulators | `/memory-typed/*` | [Typed Attributes](/api-reference/typed-attributes) |
+
+### Prediction & behavior
+
+| Surface | Endpoint | Reference |
+|---|---|---|
+| **Declared-target prediction** | `POST /memory-intelligence/predict` (send a `target`) | [Predictions API](/api-reference/predictions) |
+| **Pattern projection** | `POST /lattice/predict` (no `target`) | [Predictions API](/api-reference/predictions) |
+| Upcoming / overdue predictions | `GET /lattice/predictions/upcoming` | [Predictions API](/api-reference/predictions) |
+| Behavior discovery | `POST /lattice/discover` | [Behavior discovery API](/api-reference/behaviors) |
+| Behavioral profile | `POST /lattice/profile`, `POST /memory-intelligence/profile` | [Context & Profiles](/api-reference/context-and-profiles) |
+| Calibration report | `GET /lattice/calibration` | [Outcomes & Calibration](/api-reference/outcomes-and-calibration) |
+
+### Context, cohorts & estimators
+
+| Surface | Endpoint | Reference |
+|---|---|---|
+| Context bundle | `POST /lattice/context` | [Context & Profiles](/api-reference/context-and-profiles) |
+| Batch context (≤500 subjects) | `POST /lattice/context/batch` | [Context & Profiles](/api-reference/context-and-profiles) |
+| Cohort similarity | `POST /lattice/cohort` | [Cohorts & Estimators](/api-reference/cohorts-and-estimators) |
+| Cohort-aware prediction | `POST /lattice/cohort/predict` | [Cohorts & Estimators](/api-reference/cohorts-and-estimators) |
+| Estimators (bio-age) | `POST /lattice/estimate`, `POST /lattice/health/*` | [Cohorts & Estimators](/api-reference/cohorts-and-estimators) |
+
+### Closed-loop learning
+
+| Surface | Endpoint | Reference |
+|---|---|---|
+| Record a decision | `POST /lattice/decisions` | [Outcomes & Calibration](/api-reference/outcomes-and-calibration) |
+| Record an outcome | `POST /lattice/outcomes` | [Outcomes & Calibration](/api-reference/outcomes-and-calibration) |
+| List outcomes | `GET /lattice/outcomes` | [Outcomes & Calibration](/api-reference/outcomes-and-calibration) |
+| What worked | `GET /lattice/effectiveness` | [Outcomes & Calibration](/api-reference/outcomes-and-calibration) |
+
+### Events & alerts
+
+| Surface | Endpoint | Reference |
+|---|---|---|
+| Emit / poll events | `POST /lattice/events/emit`, `GET /memory-events` | [Events & Alerts](/api-reference/events-and-alerts) |
+| Alert-rule CRUD + fires | `/memory-alerts/*` | [Events & Alerts](/api-reference/events-and-alerts) |
+
+### Knowledge graph & maintenance
+
+| Surface | Endpoint | Reference |
+|---|---|---|
+| Point-in-time graph query | `POST /lattice/graph/query` | [Knowledge Graph API](/api-reference/knowledge-graph) |
+| Associative prefetch | `POST /admin/memory/prefetch-related` | [Knowledge Graph API](/api-reference/knowledge-graph) |
+| Reflection / insights | `POST /admin/memory/reflect` | [Knowledge Graph API](/api-reference/knowledge-graph) |
+| Consolidate / dedup | `POST /admin/memory/consolidate`, `POST /admin/memory/dedup` | [Knowledge Graph API](/api-reference/knowledge-graph) |
+
+### Compliance
+
+| Surface | Endpoint | Reference |
+|---|---|---|
+| Subject export (GDPR Art. 15) | `POST /memory-compliance/export` | [Compliance API](/api-reference/compliance) |
+| Hard delete (GDPR Art. 17) | `POST /memory-compliance/hard-delete` | [Compliance API](/api-reference/compliance) |
+| Audit log / packs | `GET /memory-compliance/audit`, `GET /memory-compliance/packs` | [Compliance API](/api-reference/compliance) |
+
+<Callout type="info">
+The full, generated endpoint reference is published from the repository's
+`openapi.json`. Most teams use the [TypeScript SDK](/integrations/sdk-typescript),
+which wraps all of the above.
+</Callout>

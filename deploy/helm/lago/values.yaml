@@ -1,0 +1,159 @@
+# Lago (billing) — Helm values for release `lago` in namespace `lago`.
+#
+# Captured from the live release on 2026-08-27. Until then this configuration
+# existed nowhere but inside Helm's own state secrets, which is not a record
+# anyone can review, diff, or restore from.
+#
+#   chart       lago-1.27.1
+#   appVersion  1.32.4
+#   release     lago / namespace lago / revision 18 (deployed 2026-06-09)
+#
+# Apply with:
+#   helm upgrade lago lago/lago --version 1.27.1 -n lago -f values.yaml
+#
+# !! READ deploy/helm/lago/README.md BEFORE RUNNING THAT !!
+# The running deployments are ~15 revisions ahead of what this chart renders,
+# because container images were patched directly rather than through Helm. An
+# upgrade from this file alone will roll those images backwards.
+#
+# Secrets are NOT here and must not be added. Both `global.existingSecret` and
+# `encryption.existingSecret` point at `lago-external-creds`, a hand-created
+# secret this chart only consumes — see the README for its key contract. This
+# file was checked leaf-by-leaf against that rule before being committed; the
+# only credential-shaped value it holds is the literal string "disabled".
+
+api:
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - podAffinityTerm:
+          labelSelector:
+            matchLabels:
+              io.lago.service: lago-api
+          topologyKey: kubernetes.io/hostname
+        weight: 100
+  extraEnv:
+    # Not a credential — the literal string "disabled". The data-API
+    # integration is off, hence the .disabled.local URL below.
+    LAGO_DATA_API_BEARER_TOKEN: disabled
+    LAGO_DATA_API_URL: http://lago-data-api.disabled.local
+  livenessProbe:
+    enabled: true
+    failureThreshold: 5
+    httpPath: /health
+    httpPort: 3000
+    initialDelaySeconds: 90
+    periodSeconds: 15
+    timeoutSeconds: 5
+  rails:
+    env: production
+    logLevel: warn
+    logStdout: true
+  readinessProbe:
+    enabled: true
+    failureThreshold: 5
+    httpPath: /health
+    httpPort: 3000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+  replicas: 2
+  resources:
+    limits:
+      cpu: 1500m
+      memory: 4Gi
+    requests:
+      cpu: 250m
+      memory: 1Gi
+apiUrl: https://billing-api.thinkfleet.ai
+billingWorker:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+clickhouse:
+  enabled: false
+clockWorker:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+encryption:
+  existingSecret: lago-external-creds
+eventsConsumer:
+  enabled: false
+eventsProcessor:
+  enabled: false
+eventsWorker:
+  enabled: false
+front:
+  replicas: 1
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+frontUrl: https://billing.thinkfleet.ai
+global:
+  existingSecret: lago-external-creds
+  ingress:
+    annotations:
+      alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-2:123456789012:certificate/46ccbc96-0034-4cb6-baba-9c33b433b566
+      alb.ingress.kubernetes.io/healthcheck-path: /health
+      alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+      alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+      alb.ingress.kubernetes.io/load-balancer-name: thinkfleet-lago
+      alb.ingress.kubernetes.io/scheme: internet-facing
+      alb.ingress.kubernetes.io/ssl-redirect: "443"
+      alb.ingress.kubernetes.io/tags: Environment=production,Service=lago,ManagedBy=helm
+      alb.ingress.kubernetes.io/target-type: ip
+    apiHostname: billing-api.thinkfleet.ai
+    className: alb
+    enabled: true
+    frontHostname: billing.thinkfleet.ai
+  s3:
+    bucket: thinkfleet-lago-prod
+    enabled: true
+    region: us-east-2
+  segment:
+    enabled: false
+  serviceAccountName: lago-sa
+  smtp:
+    enabled: false
+minio:
+  enabled: false
+paymentWorker:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+pdfWorker:
+  replicas: 1
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+version: 1.46.0
+webhookWorker:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+worker:
+  replicas: 1
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi

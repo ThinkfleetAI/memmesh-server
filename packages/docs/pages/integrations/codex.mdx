@@ -1,0 +1,85 @@
+---
+title: "Codex CLI"
+description: "Connect OpenAI Codex to MemMesh over Streamable HTTP, with a MeshKey or OAuth."
+---
+
+import { Callout, Steps } from "nextra/components";
+
+# Codex CLI
+
+Codex reads MCP servers from `~/.codex/config.toml`. It supports Streamable HTTP,
+so it points at the same hosted endpoint as everything else.
+
+## With a MeshKey
+
+<Steps>
+
+### Issue a MeshKey
+
+On the **Mesh Keys** page in MemMesh, create a key. It starts with `mk_`.
+
+### Export it
+
+Keep the key out of the config file — a project-local `.codex/config.toml` is
+easy to commit by accident.
+
+```bash
+export MEMMESH_KEY="mk_your_key_here"
+```
+
+### Add the server
+
+```toml filename="~/.codex/config.toml"
+[mcp_servers.memmesh]
+url = "https://app.memmesh.ai/api/v1/brains/mcp-server/http"
+bearer_token_env_var = "MEMMESH_KEY"
+```
+
+### Restart Codex
+
+Start a new session and ask it to search your memory.
+
+</Steps>
+
+## With OAuth instead
+
+If you'd rather sign in than manage a key, omit `bearer_token_env_var`:
+
+```toml filename="~/.codex/config.toml"
+[mcp_servers.memmesh]
+url = "https://app.memmesh.ai/api/v1/brains/mcp-server/http"
+```
+
+Then:
+
+```bash
+codex mcp login memmesh
+```
+
+Codex registers itself with MemMesh and opens a browser to sign in.
+
+## Make it remember on its own
+
+Add a standing instruction to `AGENTS.md` in your repo, or to your global Codex
+instructions:
+
+```text
+At the start of a task, call memory_search for relevant prior context.
+After resolving anything non-obvious, call memory_observe with what was decided.
+```
+
+## Troubleshooting
+
+**Tools don't appear.** Codex reads config at startup — restart it. Confirm the
+key is exported in the shell Codex is launched from, not just in your profile.
+
+**401 Unauthorized.** The MeshKey is wrong, revoked, or the env var name in
+`bearer_token_env_var` doesn't match what you exported. The value is the variable
+*name*, not the key itself.
+
+**404.** The URL is missing the `/api` prefix.
+
+## See also
+
+- [MCP Overview](/integrations/mcp-overview)
+- [Other clients](/integrations/other-clients)

@@ -1,0 +1,32 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Allow skipping this hook by setting SKIP_CHECK env variable
+if [ ! -z "$SKIP_CHECK" ]; then
+  exit 0
+fi
+
+while read local_ref local_sha remote_ref remote_sha
+do
+    if [ "$remote_ref" = "refs/heads/main" ]; then
+        echo "Direct pushes to 'main' are not allowed. Please use a feature branch and a pull request."
+        exit 1
+    fi
+done
+
+# Typecheck backend and frontend before pushing to catch CI failures early
+echo "🔍 Running typecheck on server API..."
+npx tsc --noEmit --project packages/server/api/tsconfig.json
+if [ $? -ne 0 ]; then
+    echo "❌ Server API typecheck failed. Fix errors before pushing."
+    exit 1
+fi
+
+echo "🔍 Running typecheck on frontend..."
+npx tsc --noEmit --project packages/react-ui/tsconfig.json
+if [ $? -ne 0 ]; then
+    echo "❌ Frontend typecheck failed. Fix errors before pushing."
+    exit 1
+fi
+
+echo "✅ Typecheck passed."

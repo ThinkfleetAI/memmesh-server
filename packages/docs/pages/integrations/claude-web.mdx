@@ -1,0 +1,116 @@
+---
+title: "Claude (web, desktop, mobile)"
+description: "Connect MemMesh to Claude as a custom connector, so every Claude conversation reads and writes the same memory."
+---
+
+import { Callout, Steps } from "nextra/components";
+
+# Claude — web, desktop, and mobile
+
+Claude connects to MemMesh as a **custom connector**. You paste one URL and sign
+in; there's no key to copy and nothing to install. The connector then follows you
+across claude.ai, the desktop app, and mobile — they share one connector list.
+
+<Callout type="info">
+Custom connectors require a Pro, Max, Team, or Enterprise plan. On Team and
+Enterprise an owner or admin adds them for the organization.
+</Callout>
+
+## Add the connector
+
+<Steps>
+
+### Open connector settings
+
+Go to **Settings → Connectors** on [claude.ai](https://claude.ai), then click
+**Add custom connector** at the bottom of the list.
+
+### Paste the URL
+
+```
+https://app.memmesh.ai/api/v1/brains/mcp-server/http
+```
+
+Name it `MemMesh`. **Leave "OAuth Client ID" and "OAuth Client Secret" empty** —
+both are optional, and they exist only for servers that can't do dynamic client
+registration. MemMesh can, so Claude registers itself the moment you click
+Connect.
+
+### Sign in
+
+Click **Connect**. Claude opens a MemMesh sign-in window; sign in with the
+account that owns your memory. Claude stores the resulting token itself.
+
+### Enable the tools
+
+Open the connector and confirm the tools are listed: `memory_search`,
+`memory_recall`, `memory_observe`, `memory_remember`, `memory_graph`, `search`,
+and `fetch`. Toggle on the ones you want available.
+
+</Steps>
+
+## Make it remember on its own
+
+Claude won't record memory unless asked to. Give it a standing instruction —
+either in the connector's instructions field, or in your Claude **Profile**
+settings so it applies to every conversation:
+
+```text
+Before answering, call memory_search to load relevant context.
+After each turn, call memory_observe with the user's message, verbatim.
+```
+
+Without that, `memory_search` still works when you ask for it explicitly ("check
+my memory for…"), but nothing new gets saved.
+
+## Verify it works
+
+Ask Claude:
+
+> Remember that I prefer pnpm over npm for all new projects.
+
+Then, in a **new conversation**:
+
+> What package manager do I prefer?
+
+If it answers from memory rather than guessing, the round trip works. To confirm
+it's genuinely shared rather than Claude's own recall, ask the same question in
+[ChatGPT](/integrations/chatgpt) or Grok with MemMesh connected there.
+
+## Reaching only one brain
+
+To scope a connector to a single brain instead of everything you're entitled to,
+use the per-brain URL:
+
+```
+https://app.memmesh.ai/api/v1/brains/{BRAIN_ID}/mcp-server/http
+```
+
+That connection is read-only — useful for sharing a published brain with a team
+without exposing your own memory. Add several brains to one connection instead
+with `?brains=ID_1,ID_2` on the router URL.
+
+## Troubleshooting
+
+**"Could not connect to server."** Check the URL includes `/api`. Without that
+prefix the path doesn't exist and Claude gets a 404 with no OAuth challenge.
+
+**"This account has no MemMesh workspace yet."** The email you signed in with
+has no MemMesh project. Sign in to [app.memmesh.ai](https://app.memmesh.ai) once
+first — MemMesh deliberately won't create an account from an OAuth callback.
+
+**"Sign-in request expired — start again."** The handshake has a ten-minute
+window and yours ran over. Click Connect again.
+
+**Connected, but no tools appear.** Claude caches the tool list. Remove the
+connector and re-add it.
+
+**Tools appear but every call asks permission.** Expected for writes.
+`memory_search` and `memory_recall` are marked read-only and shouldn't prompt; if
+they do, re-add the connector to pick up current annotations.
+
+## See also
+
+- [ChatGPT](/integrations/chatgpt) — the same memory from the other side
+- [Claude Code](/integrations/claude-code) — the CLI, which uses a MeshKey
+- [MCP Overview](/integrations/mcp-overview)

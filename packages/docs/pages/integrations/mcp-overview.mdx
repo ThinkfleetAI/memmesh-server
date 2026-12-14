@@ -1,0 +1,132 @@
+---
+title: "MCP Overview"
+description: "One MemMesh endpoint, every MCP client — the URLs, the two ways to authenticate, and which client uses which."
+---
+
+import { Callout } from "nextra/components";
+
+# MCP Overview
+
+MemMesh speaks [MCP](https://modelcontextprotocol.io), so any MCP-capable client
+— Claude, ChatGPT, Grok, Codex, Cursor, or your own agent — reads and writes the
+same memory through one endpoint.
+
+The point is that it *is* one memory. Save something while working in Claude
+Code, and ChatGPT recalls it in the browser an hour later.
+
+## The endpoint
+
+```
+https://app.memmesh.ai/api/v1/brains/mcp-server/http
+```
+
+That is the **Mesh Router**, and it is the URL you want in almost every case.
+Reads fan out across every brain the caller is entitled to — your own memory,
+brains you own, brains you bought, public brains you pinned — and come back
+merged and re-ranked as one result set. Writes go to your own memory.
+
+<Callout type="warning">
+The `/api` prefix is required. `https://app.memmesh.ai/v1/...` (without it) is
+not a route and returns a 404.
+</Callout>
+
+Two narrower endpoints exist when you want them:
+
+| Endpoint | What it reaches | Auth |
+|---|---|---|
+| `/api/v1/brains/mcp-server/http` | Everything you're entitled to | MeshKey **or** OAuth |
+| `/api/v1/brains/{BRAIN_ID}/mcp-server/http` | Exactly one brain, read-only | MeshKey **or** OAuth |
+| `/api/v1/projects/{PROJECT_ID}/mcp-server/http` | One project, full admin tool set | Project MCP token |
+
+Pin extra public brains onto a router connection with a query parameter:
+`.../mcp-server/http?brains=BRAIN_ID_1,BRAIN_ID_2`. Brains you aren't entitled to
+are dropped silently rather than erroring.
+
+## The two ways to authenticate
+
+**A MeshKey** (`mk_…`) is a bearer token you issue from the Mesh Keys page and
+paste into a config file. Use it for anything that reads a config file — Claude
+Code, Codex, Cursor, Windsurf, your own scripts.
+
+**OAuth** signs a *person* in through a browser. Use it for web clients — Claude,
+ChatGPT, Grok — which don't let you set a bearer header. You never paste
+anything: you click "Connect" and sign in. MemMesh is its own OAuth 2.1
+authorization server and implements the full MCP handshake — RFC 9728 discovery,
+RFC 8414 metadata, and RFC 7591 dynamic client registration — so these clients
+register themselves from the URL alone.
+
+<Callout type="info">
+**Leave "OAuth Client ID" and "Client Secret" blank.** Those fields exist for
+servers that can't do dynamic registration. MemMesh can, so filling them in is
+unnecessary. If you're connecting a client that genuinely can't self-register, a
+platform admin can mint a client ID and secret on the **OAuth Clients** page.
+</Callout>
+
+Both land on the same memory. Which one you use is a property of the client, not
+of your account.
+
+## Set up your client
+
+| Client | Auth | Guide |
+|---|---|---|
+| Claude (web, desktop, mobile) | OAuth | [Claude web](/integrations/claude-web) |
+| ChatGPT (web) | OAuth | [ChatGPT](/integrations/chatgpt) |
+| Grok (web) | OAuth | [Other clients](/integrations/other-clients#grok) |
+| Claude Code | MeshKey | [Claude Code](/integrations/claude-code) |
+| Codex CLI | MeshKey or OAuth | [Codex](/integrations/codex) |
+| Cursor | MeshKey | [Cursor](/integrations/cursor) |
+| Windsurf, Zed, VS Code, Cline | MeshKey | [Other clients](/integrations/other-clients) |
+| Your own agent (Claude / OpenAI API) | MeshKey | [API clients](/integrations/api-clients) |
+
+## Tools
+
+Over the router:
+
+| Tool | What it does |
+|---|---|
+| `memory_search` / `memory_recall` | Federated search across every entitled brain |
+| `memory_observe` / `memory_remember` | Feed it raw text; the engine keeps what matters |
+| `memory_graph` | Merge what different brains know about the same entity |
+| `search` / `fetch` | The same search, in the shape ChatGPT's research mode requires |
+
+Feed `memory_observe` the raw message, verbatim. Don't summarize first — the
+extraction pipeline decides what's worth keeping, and pre-digesting it throws
+away the signal it works from.
+
+The project endpoint additionally carries the write/admin tools (`memory_forget`,
+`memory_update`, `memory_predict`, `memory_build_context`, the health tools, and
+brain creation). See the [MCP tool reference](/integrations/mcp-tools).
+
+<Callout type="info">
+**Web clients have no auto-observe hook.** Claude Code and Cursor call
+`memory_observe` on their own; a browser client won't unless told. Add to the
+connector's instructions: *"Call `memory_search` before answering, and
+`memory_observe` with the user's message after each turn."*
+</Callout>
+
+## Running locally instead
+
+The hosted path is one option. The local **stdio** transport runs the
+`thinkfleet-memory` binary as a child process, needs no key, and keeps memory in
+SQLite at `~/.thinkfleet-memory/memory.db` — nothing leaves the machine:
+
+```json filename="local stdio config"
+{
+  "mcpServers": {
+    "thinkfleet-memory": {
+      "command": "/path/to/thinkfleet-memory",
+      "args": ["--db", "/Users/you/.thinkfleet-memory/memory.db", "mcp"]
+    }
+  }
+}
+```
+
+Same tools, same shapes. See the [Quickstart](/overview/quickstart) and
+[Installer & doctor](/integrations/installer).
+
+## See also
+
+- [Installer & doctor](/integrations/installer) — the `npx` shim and the
+  `doctor` diagnostic that explains why a client isn't connecting.
+- [MCP tool reference](/integrations/mcp-tools)
+- [Self-Hosting → Docker](/self-hosting/docker)

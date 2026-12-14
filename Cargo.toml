@@ -1,0 +1,18 @@
+# Cargo workspace — Rust components of memory.thinkfleet.ai.
+#
+# The TypeScript monorepo (packages/) owns the cold path: auth, REST
+# controllers, admin UI, billing integration. The Rust crates here own
+# the hot retrieval path — sub-30ms p99 retrieval that the TS shell
+# calls over gRPC. Memory algorithms live in thinkfleet-memory-engine
+# (separate repo); this workspace just wraps it for SaaS use.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/thinkfleet-install",
+]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/rrader26/memory-thinkfleet"

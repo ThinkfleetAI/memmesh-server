@@ -1,0 +1,3 @@
+# Auto-resolve upstream EE changes by keeping our stubs
+packages/ee/** merge=ours
+packages/server/api/src/app/ee/** merge=ours

@@ -1,0 +1,152 @@
+---
+title: "Predictions API"
+description: "Predict any declared target over the HTTP API — calibrated, with abstention and provenance."
+---
+
+import { Callout } from "nextra/components";
+
+# Predictions API
+
+There are two distinct prediction routes. They are **not** the same endpoint
+with a flag — they return different shapes.
+
+| Route | What it does | Response |
+|---|---|---|
+| `POST /api/v1/projects/{projectId}/memory-intelligence/predict` | **Declared target** — predict *anything* from the subject's observation history when you send a `target`. | `targetPrediction` |
+| `POST /api/v1/projects/{projectId}/lattice/predict` | **Pattern projection** — project the subject's mined behavior patterns forward. Ignores `target`. | `predictions[]`, `activePatternCount` |
+
+This page documents the **declared-target** route. For pattern projection see
+the shape below. See [Predictions](/concepts/predictions) for the concept.
+
+## Declared target — `memory-intelligence/predict`
+
+`POST /api/v1/projects/{projectId}/memory-intelligence/predict`
+
+Predict a declared `target` from the subject's history. The estimate comes
+back in `targetPrediction`.
+
+### Request
+
+```json
+{
+  "subject": { "kind": "customer", "externalId": "acct-42" },
+  "horizonDays": 90,
+  "target": {
+    "kind": "event_occurrence",
+    "eventType": "subscription_cancelled"
+  }
+}
+```
+
+### `target` object
+
+| Field | Type | Notes |
+|---|---|---|
+| `kind` | `event_occurrence` \| `numeric` \| `event_time` \| `anomaly` | Drives model selection. |
+| `eventType` | string | The activity event to predict (`event_occurrence` / `event_time`). |
+| `attributeKey` | string | The typed attribute to predict / monitor (`numeric` / `anomaly`). |
+| `lookbackDays` | number | History window to learn the base rate from. Default 365, capped at 3650. |
+
+### Response — `targetPrediction`
+
+Exactly one field group is meaningful per `targetKind`. **Always check
+`abstained` first.**
+
+```json
+{
+  "targetPrediction": {
+    "targetKind": "event_occurrence",
+    "probability": 0.71, "probabilityLower": 0.58, "probabilityUpper": 0.83,
+    "value": 0, "valueLower": 0, "valueUpper": 0,
+    "expectedAt": "", "expectedAtLower": "", "expectedAtUpper": "", "daysUntil": 0,
+    "anomalyScore": 0, "isAnomaly": false,
+    "abstained": false,
+    "abstentionReason": "",
+    "explanation": "12 occurrences in 365d → rate 0.033/day",
+    "evidenceMemoryIds": ["mem_…", "mem_…"]
+  },
+  "abstained": false,
+  "abstentionReason": ""
+}
+```
+
+| Target kind | Meaningful fields |
+|---|---|
+| `event_occurrence` | `probability`, `probabilityLower/Upper` |
+| `numeric` | `value`, `valueLower/Upper` |
+| `event_time` | `expectedAt`, `expectedAtLower/Upper`, `daysUntil` |
+| `anomaly` | `anomalyScore`, `isAnomaly` (latest value in `value`) |
+
+Common to all: `abstained`, `abstentionReason`, `explanation`,
+`evidenceMemoryIds` (provenance).
+
+<Callout type="warning">
+`abstained: true` means **unknown** — not enough signal to estimate. Never treat
+it as "no" or "low risk".
+</Callout>
+
+### Example
+
+```bash
+curl https://app.memmesh.ai/api/v1/projects/$PID/memory-intelligence/predict \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{ "subject": {"kind":"customer","externalId":"acct-42"},
+        "horizonDays": 90,
+        "target": {"kind":"event_occurrence","eventType":"subscription_cancelled"} }'
+```
+
+<Callout type="info">
+The declared-target proxy is metered as a prediction (the `memory.predictions`
+meter) and gated by the predictions entitlement, the same as pattern projection.
+</Callout>
+
+## Pattern projection — `lattice/predict`
+
+`POST /api/v1/projects/{projectId}/lattice/predict`
+
+Omit `target`. The engine reads the subject's active `behavior_pattern`
+memories and extends each one forward by its cadence, returning a ranked list.
+
+### Request
+
+```json
+{
+  "subject": { "kind": "customer", "externalId": "acct-42" },
+  "horizonDays": 30,
+  "limit": 20,
+  "minConfidence": 0.5,
+  "occurrencesPerPattern": 1
+}
+```
+
+### Response
+
+```json
+{
+  "subject": { "kind": "customer", "externalId": "acct-42" },
+  "predictions": [
+    {
+      "patternId": "mem_…",
+      "patternKind": "recurring_event",
+      "description": "orders every ~7 days",
+      "expectedAt": "2026-07-18T15:00:00Z",
+      "confidence": 0.82,
+      "windowMinutes": 720,
+      "sourceMemoryIds": ["mem_…"]
+    }
+  ],
+  "activePatternCount": 3,
+  "eventsEmitted": 0,
+  "generatedAt": "2026-07-13T00:00:00Z",
+  "durationMs": 9
+}
+```
+
+An empty `predictions` array with `activePatternCount: 0` (or nothing over the
+confidence floor) is an **abstention** — treat it as "unknown", not "nothing will
+happen". Set `emitEvents: true` to fire a `prediction.imminent` event for each
+prediction due within `imminentWithinHours` (default 48).
+
+`GET /api/v1/projects/{projectId}/lattice/predictions/upcoming` returns the
+project-wide list of upcoming / overdue predicted events (overdue first) with no
+subject input — the default Predictions view.

@@ -1,0 +1,60 @@
+---
+title: "Welcome to MemMesh"
+description: "A persistent, self-improving memory layer for AI agents — remembers across sessions, predicts what's next, and stays governed."
+---
+
+import { Callout, Cards } from "nextra/components";
+
+# Welcome to MemMesh
+
+MemMesh gives any AI an **expert brain** — a domain-scoped memory it installs
+over MCP. Under the hood it's a **persistent memory engine for AI agents**:
+durable memory that survives across sessions, tools, and machines — so an
+agent that learned something yesterday still knows it today, in any editor it
+runs in.
+
+Where most "AI memory" stops at recall, MemMesh adds two things on top:
+
+- **Prediction** — it mines observed behavior into patterns and forecasts the
+  next likely event with a calibrated confidence score.
+- **Provenance & governance** — every recalled fact can be traced back to when
+  and how it was learned, with GDPR-style export and erasure built in.
+
+<Callout type="info">
+MemMesh is open source and **private by default** — the engine can run entirely
+on your own infrastructure. See [Self-Hosting](/self-hosting/docker).
+</Callout>
+
+## How it works at a glance
+
+1. **Observe** — you feed the engine raw text (a conversation turn, a decision,
+   a fact). It decides what's worth keeping.
+2. **Learn** — observations are distilled into structured memories, entities,
+   and patterns over time.
+3. **Recall** — agents search and retrieve relevant memories before they plan
+   or act.
+
+This loop is the core of MemMesh and is covered in
+[Lifecycle](/concepts/lifecycle).
+
+## Get set up in one command
+
+The local engine wires into your editor over MCP with a single command:
+
+```bash
+npx @memmesh/cli install
+```
+
+No API key, no server, no Docker — memory is stored in a SQLite file on your
+machine. See the [Quickstart](/overview/quickstart) for the full walkthrough.
+
+## Where to go next
+
+<Cards>
+  <Cards.Card title="Quickstart — wire MemMesh into Claude Code or Cursor in a couple of minutes." href="/overview/quickstart" arrow />
+  <Cards.Card title="Core Concepts — memories, scopes, the lattice, and prediction." href="/overview/concepts" arrow />
+  <Cards.Card title="Claude Code integration — the recommended local-first setup, step by step." href="/integrations/claude-code" arrow />
+  <Cards.Card title="Self-Hosting — run the engine on your own machine or cluster." href="/self-hosting/docker" arrow />
+</Cards>
+
+{/* TODO: add a short architecture diagram and the mem0-comparison framing once the public positioning is finalized. */}

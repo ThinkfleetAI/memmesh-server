@@ -1,0 +1,14 @@
+import { Static, Type } from '@sinclair/typebox'
+import { BaseModelSchema } from '../common'
+
+export const ProjectRole = Type.Object({
+    ...BaseModelSchema,
+    name: Type.String(),
+    permissions: Type.Array(Type.String()),
+    platformId: Type.Optional(Type.String()),
+    type: Type.String(),
+    monthlyAiBudgetCents: Type.Optional(Type.Number()),
+    userCount: Type.Optional(Type.Number()),
+})
+
+export type ProjectRole = Static<typeof ProjectRole>

@@ -1,0 +1,106 @@
+---
+title: "OAuth Clients"
+description: "How MemMesh authenticates web MCP clients, and when a platform admin needs to register one by hand."
+---
+
+import { Callout } from "nextra/components";
+
+# OAuth Clients
+
+MemMesh is its own OAuth 2.1 authorization server. When Claude, ChatGPT or Grok
+connects, it registers itself, sends you through a normal sign-in, and receives a
+token scoped to your workspace.
+
+Most people never need this page. It matters when you're operating a MemMesh
+platform and want to see what's connected, cut something off, or onboard a client
+that can't register itself.
+
+## What happens when someone clicks Connect
+
+1. The client calls the MCP endpoint and gets a `401` carrying a discovery pointer.
+2. It fetches MemMesh's authorization-server metadata and finds the registration endpoint.
+3. It **registers itself** — a row appears on your OAuth Clients page marked *Self-registered*.
+4. The user signs in through your identity provider.
+5. MemMesh issues its own access and refresh tokens to the client.
+
+Nothing is pasted, and no credential is ever handed to a browser client. A
+self-registered client is a *public* client: it proves itself with PKCE rather
+than a secret, because a secret shipped to a browser isn't a secret.
+
+## One row per platform, not per user
+
+Registration is idempotent. Claude sends the same client name and the same
+callback every time, so the hundredth user to connect reuses the row the first
+user created — you end up with roughly one row per AI platform (`Claude`,
+`ChatGPT`, `Grok`), not one per person.
+
+<Callout type="info">
+**A client is a callback allowlist, not an identity.** Users sharing a client row
+share nothing else: each one's tokens carry their own workspace, resolved from
+whoever signed in. To cut off a single person, remove their tokens; revoking the
+client disconnects everyone on that platform.
+</Callout>
+
+Re-registering never resurrects a revoked client — the same revoked row comes
+back, and `/authorize` keeps refusing it. Otherwise anything able to re-register
+could walk around a revocation.
+
+## Registering a client by hand
+
+Some clients can't self-register and want a client ID and secret typed into a
+settings panel. A platform admin creates one on the **OAuth Clients** page:
+
+- **Client name** — how it appears in the list.
+- **Redirect URIs** — the client's callback, matched **exactly**. No wildcards, no
+  trailing paths, no fragments. `https://example.com/cb` will not match
+  `https://example.com/cb?x=1`.
+
+The secret is shown once, on creation. It is stored only as a hash and cannot be
+retrieved again.
+
+<Callout type="warning">
+**Rotation has no grace period.** Issuing a new secret invalidates the old one
+immediately — a rotation is usually a response to a leak, and "the old one still
+works for an hour" is exactly the property you're rotating to destroy. Update the
+client before you rotate, not after.
+</Callout>
+
+## Cutting off access
+
+| Action | Effect |
+|---|---|
+| **Revoke** | The client can't start new sign-ins or refresh. Reversible. |
+| **Delete** | Removes the client and drops its live tokens immediately. |
+
+Revoking is the reversible option; deleting is the one that ends active sessions
+in the same instant.
+
+## Deploying this
+
+The authorization server needs your identity provider to allow exactly **one**
+callback:
+
+```
+https://YOUR_MEMMESH_HOST/api/v1/oauth/callback
+```
+
+That's the whole standing configuration. Third-party callbacks — Claude's,
+ChatGPT's, and whatever ships next year — live in MemMesh's own registry, so
+onboarding a new AI platform never means touching your identity provider again.
+
+## Security model
+
+- Access tokens are **opaque**, not JWTs. They resolve by hash lookup, so
+  revocation takes effect on the next call rather than whenever a signature
+  happens to expire.
+- Authorization codes are **single-use**, bound to the client they were issued to,
+  bound to the redirect URI they were issued against, and PKCE-verified.
+- Refresh tokens **rotate**: each use issues a new one and burns the old, so a
+  stolen refresh token works at most once and its reuse fails loudly.
+- An unknown client and a bad credential return the same error, so the token
+  endpoint can't be used to enumerate which client IDs exist.
+
+## See also
+
+- [Claude web](/integrations/claude-web) · [ChatGPT](/integrations/chatgpt)
+- [MCP Overview](/integrations/mcp-overview)

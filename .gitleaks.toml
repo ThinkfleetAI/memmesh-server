@@ -1,0 +1,25 @@
+# MemMesh — secret-scan allowlist.
+# Every path below was manually reviewed. The "findings" are test fixtures,
+# detection corpora, UI placeholders, provider auth-schema examples, or a
+# scrubbed dev-key placeholder — not real secrets.
+
+title = "memmesh"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test fixtures and secret-detection corpora use deliberate fake credentials"
+paths = [
+  '''packages/server/api/test/.*''',
+  '''.*\.test\.(ts|tsx|js)$''',
+  '''.*\.spec\.(ts|tsx|js)$''',
+]
+
+[[allowlists]]
+description = "UI placeholders, provider auth-schema examples, and a scrubbed dev-key placeholder (no real secret)"
+paths = [
+  '''packages/react-ui/src/features/project-releases/components/connect-git-dialog\.tsx''',
+  '''packages/server/api/src/app/provider/data/providers\.yaml''',
+  '''packages/server/api/src/app/license/license-signing-service\.ts''',
+]

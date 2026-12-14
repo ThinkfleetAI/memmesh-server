@@ -1,0 +1,69 @@
+---
+title: "MemMesh Documentation"
+description: "A persistent, self-improving memory layer for AI agents — remembers across sessions, predicts what's next, and stays governed."
+---
+
+import { Callout, Cards } from "nextra/components";
+
+# MemMesh
+
+**MemMesh** gives any AI an expert brain — a domain-scoped memory it installs
+over MCP. Under the hood it's a persistent memory engine for AI agents: durable
+memory that survives across sessions, tools, and machines — so an agent that
+learned something yesterday still knows it today, in any editor it runs in.
+
+The fastest way in is a single command that wires the memory engine into your
+editor over MCP:
+
+```bash
+npx @memmesh/cli install
+```
+
+That sets up the **local, on-device** engine: memory is stored in a SQLite file
+on your machine, runs with no API key, and works offline. See the
+[Quickstart](/overview/quickstart) for the full walkthrough.
+
+<Callout type="info">
+MemMesh is **private by default** — the local engine runs entirely on your own
+machine, and the self-host stack runs on your own infrastructure. See
+[Self-Hosting](/self-hosting/docker).
+</Callout>
+
+## What makes it different
+
+Where most "AI memory" stops at recall, MemMesh adds two things on top:
+
+- **Prediction** — it mines observed behavior into patterns and forecasts the
+  next likely event for a subject, with a calibrated confidence score and the
+  ability to **abstain** when there isn't enough signal.
+- **Provenance & governance** — every recalled fact can be traced back to when
+  and how it was learned, with export and erasure built in.
+
+## The loop
+
+1. **Observe** — you feed the engine raw text (a conversation turn, a decision,
+   a fact) and it decides what's worth keeping.
+2. **Learn** — observations are distilled into structured memories, entities,
+   and patterns over time.
+3. **Recall** — agents search and retrieve relevant memories before they plan
+   or act.
+
+This loop is covered in depth in [Lifecycle](/concepts/lifecycle).
+
+## Start here
+
+<Cards>
+  <Cards.Card title="Quickstart — wire MemMesh into Claude Code or Cursor in a couple of minutes." href="/overview/quickstart" arrow />
+  <Cards.Card title="Core Concepts — memories, scopes, the lattice, and prediction." href="/overview/concepts" arrow />
+  <Cards.Card title="Installer & doctor — the npx shim, env knobs, and diagnostics." href="/integrations/installer" arrow />
+  <Cards.Card title="MCP tools — the full tool surface an agent can call." href="/integrations/mcp-tools" arrow />
+</Cards>
+
+## Build on it
+
+<Cards>
+  <Cards.Card title="Claude Code — the recommended local-first setup, step by step." href="/integrations/claude-code" arrow />
+  <Cards.Card title="TypeScript SDK — call the engine directly from your own app." href="/integrations/sdk-typescript" arrow />
+  <Cards.Card title="Self-Hosting — run the engine on your own machine or cluster." href="/self-hosting/docker" arrow />
+  <Cards.Card title="Licensing & caps — plans, entitlements, and usage limits." href="/self-hosting/licensing-and-caps" arrow />
+</Cards>

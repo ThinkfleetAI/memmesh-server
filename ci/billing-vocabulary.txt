@@ -1,0 +1,136 @@
+# ci/billing-vocabulary.txt — the one place that says what plans and
+# entitlements exist across Lago, the SaaS and the engine.
+#
+# WHY IT EXISTS
+#   The subscription chain has three independent vocabularies and, until
+#   this file, nothing checking they agree:
+#
+#     Lago            plan codes + feature codes, created by the SaaS repo's
+#                     scripts/seed-memory-lago.ts
+#     SaaS            MemoryPlanCode + MemoryFeature, in
+#                     packages/server/api/src/app/chatbot/agent-memory/
+#                     billing/memory-entitlements.ts
+#     engine          LAGO_PLAN_CODES + Feature, in
+#                     crates/license/src/features.rs
+#
+#   They had already drifted, and one of the drifts was live and costing
+#   money. Lago's `memory-scale` was renamed to `memory-pro`; the engine's
+#   table still said `memory-scale`; `LicenseTier::parse` returned None for
+#   the new code; and the caller did `.unwrap_or(LicenseTier::Free)`. Every
+#   customer on the $249 plan was served the free tier, capped at the free
+#   ceiling, with no failing request anywhere to alert on.
+#
+#   Feature strings had drifted too — `prediction` vs `memory.predictions`,
+#   `sso` vs `memory.sso`, `memory.sync` shipped as a server-side gate but
+#   never attached to a Lago plan, so the gate enforced nothing. That one
+#   is survivable only because engine entitlement is `tier >= min_tier` OR
+#   an explicit key, and the tier arm carries it. The tier arm is exactly
+#   what the rename broke.
+#
+#   Same medicine as ci/feature-profiles.txt: one manifest, and a verify
+#   step that fails the build when a consumer disagrees with it.
+#
+# WHO READS IT
+#   engine   ci/billing-vocabulary.sh verify   (CI job `billing-vocabulary`)
+#            checks crates/license/src/features.rs against the rows below.
+#   SaaS     packages/server/api/test/unit/license/billing-vocabulary.test.ts
+#            checks MemoryPlanCode, MemoryFeature and the Lago seed —
+#            including which plans each feature must be ATTACHED to.
+#
+# KEEPING THE TWO COPIES IN STEP
+#   This file is committed byte-identical to both repos. The `checksum`
+#   line below is a digest of the data rows; both verifiers recompute it
+#   and fail if it does not match, so you cannot edit rows in one repo and
+#   forget to re-run the update. To change the vocabulary:
+#
+#     1. edit the rows here
+#     2. run `ci/billing-vocabulary.sh checksum` and paste the result into
+#        the `checksum` line
+#     3. copy this file to the other repo (the failure message prints the
+#        path) and run that repo's verifier
+#
+#   This makes a PARTIAL edit loud at edit time. It does not, on its own,
+#   prove the two repos hold the same copy — that needs one repo's CI to
+#   read the other's, which is the natural follow-up if the checksum
+#   discipline ever slips. What it does guarantee is that no repo can
+#   quietly grow a FOURTH list: every consumer is verified against these
+#   rows.
+#
+# FORMAT
+#   One row per line, `|`-separated. Blank lines and `#` comments ignored.
+#   Surrounding whitespace on each field is stripped.
+#
+#   plan | code | tier | status | note
+#
+#     code    the Lago plan code, verbatim
+#     tier    engine LicenseTier this plan grants: free|pro|team|enterprise
+#     status  `current`  seeded by scripts/seed-memory-lago.ts, and the
+#                        engine must recognise it
+#             `legacy`   NOT seeded any more, but in-flight subscribers can
+#                        still carry it, so the engine must STILL recognise
+#                        it. Dropping a legacy code silently downgrades the
+#                        exact customers a rename was meant not to disturb.
+#
+#   feature | code | engine | saas | lago | attach | note
+#
+#     code    the Lago entitlement code (`memory.*`), which is also the
+#             string the SaaS MemoryFeature holds
+#     engine  the engine `Feature` key this maps to, or `-` when the
+#             capability is engine-local and never billed through Lago
+#     saas    `yes` if it must appear in MemoryFeature, else `no`
+#     lago    `yes` if it must be declared in the seed's FEATURES, else `no`
+#     attach  comma-separated plan codes the seed must ATTACH it to, or `-`.
+#             This is the column that stops a gate from shipping unenforced:
+#             a feature the server checks but no plan grants refuses
+#             everyone, and a feature no plan withholds gates nobody.
+#
+# ---------------------------------------------------------------------------
+checksum | 1412359633-2775
+
+# --- plans -----------------------------------------------------------------
+# NB the name collision, which is real and cannot be renamed away without
+# breaking live subscriptions: Lago's `memory-pro` is the $249 plan and maps
+# to engine tier `enterprise`. Engine tier `pro` is Lago's `memory-starter`.
+plan | memory-free       | free       | current | $0
+plan | memory-starter    | pro        | current | $19/mo
+plan | memory-growth     | team       | current | $79/mo
+plan | memory-pro        | enterprise | current | $249/mo; renamed from memory-scale
+plan | memory-scale      | enterprise | legacy  | pre-rename code; in-flight subscribers only
+plan | memory-enterprise | enterprise | current | negotiated per account
+
+# --- features --------------------------------------------------------------
+# Metered ladders. Attached to every plan: the plan sets the allowance, it
+# does not decide whether the capability exists.
+feature | memory.subjects         | -          | yes | yes | memory-free,memory-starter,memory-growth,memory-pro,memory-enterprise | `limit` privilege IS the engine memoryCap
+feature | memory.projects         | -          | yes | yes | memory-free,memory-starter,memory-growth,memory-pro,memory-enterprise | was in Lago but missing from MemoryFeature
+feature | memory.active_triggers  | -          | yes | yes | memory-free,memory-starter,memory-growth,memory-pro,memory-enterprise | behaviours cap
+feature | memory.events_ingested  | -          | yes | yes | memory-free,memory-starter,memory-growth,memory-pro,memory-enterprise | fair-use, never auto-charged
+feature | memory.predictions      | prediction | yes | yes | memory-free,memory-starter,memory-growth,memory-pro,memory-enterprise | Lago meters it; the engine gates it as a capability
+feature | memory.inference_units  | -          | yes | yes | memory-free,memory-starter,memory-growth,memory-pro,memory-enterprise | model spend
+feature | memory.mesh_router      | -          | yes | yes | memory-free,memory-starter,memory-growth,memory-pro,memory-enterprise | hosted remote-MCP surface
+feature | memory.brain_calls      | -          | yes | yes | memory-free,memory-starter,memory-growth,memory-pro,memory-enterprise | free-brain fair use
+feature | memory.audit_retention  | -          | yes | yes | memory-free,memory-starter,memory-growth,memory-pro,memory-enterprise | `retention_days` privilege
+
+# Paid capability gates.
+feature | memory.sync             | sync       | yes | yes | memory-starter,memory-growth,memory-pro,memory-enterprise | the scope gate; NOT on free — free is one machine
+feature | memory.tuning           | -          | yes | yes | memory-growth,memory-pro,memory-enterprise | persisting a retrieval-weight override
+feature | memory.compliance       | governance | yes | yes | memory-growth,memory-pro,memory-enterprise | DSR + audit export; engine calls this governance
+feature | memory.sso              | sso        | yes | yes | memory-pro,memory-enterprise | SAML / external IdP
+feature | memory.vpc_deployment   | -          | yes | yes | memory-pro,memory-enterprise | deployment option
+feature | memory.health_vertical  | -          | yes | yes | memory-pro,memory-enterprise | vertical estimator
+feature | memory.finance_vertical | -          | yes | yes | memory-enterprise | vertical estimator
+feature | memory.on_device        | -          | yes | yes | memory-enterprise | on-device deployment
+
+# Engine-local capabilities. No Lago feature backs these: they are either
+# free-forever (core_memory, vault) or granted by tier / the
+# `memory_intelligence` umbrella key the SaaS already signs into licences
+# (graph_reasoning, context_assembly). Listed so the engine's Feature enum
+# is fully accounted for and a new engine feature cannot appear without a
+# decision recorded here about whether Lago needs to sell it.
+feature | -                       | core_memory      | no | no | - | free forever, offline
+feature | -                       | vault            | no | no | - | free: paywalling a safety mechanism backfires
+feature | -                       | graph_reasoning  | no | no | - | granted by tier or the memory_intelligence umbrella
+feature | -                       | context_assembly | no | no | - | granted by tier or the memory_intelligence umbrella
+
+# Declared in the SaaS but deliberately NOT sold through Lago yet.
+feature | memory.neurosymbolic    | -          | yes | no  | - | placeholder; NOT enforced anywhere. Keep `lago no` until it is

@@ -1,0 +1,74 @@
+---
+title: "MCP Tools"
+description: "The full set of memory tools the MemMesh engine exposes to an MCP client."
+---
+
+import { Callout } from "nextra/components";
+
+# MCP Tools
+
+Once the engine is wired into your editor (see [Installer &
+doctor](/integrations/installer)), these tools appear in the client's tool list.
+Tool names use **underscores** (`memory_observe`, not `memory.observe`).
+
+The one you'll use most is **`memory_observe`** — feed it raw text and the engine
+decides what's worth keeping. A good default is to call it after every user
+message.
+
+## Core
+
+| Tool | Purpose |
+|---|---|
+| `memory_observe` | Feed raw text; the engine extracts and saves what's worth keeping. **The primary tool — call it after every user message.** |
+| `memory_save` | Write an explicit memory item (scope, type, content, importance). |
+| `memory_search` | Search stored memories by scope/project + content match. |
+| `memory_recall` | Fetch a **single** memory item **by id** (reinforces it on access). Not a semantic search. |
+| `memory_list` | Enumerate the most-recent items in a scope. |
+
+## Lifecycle & correction
+
+| Tool | Purpose |
+|---|---|
+| `memory_extract_pending` | Return candidate memories awaiting confirmation. |
+| `memory_commit_extraction` | Confirm and persist extracted candidates. |
+| `memory_supersede` | Replace a stale memory with a corrected version (keeps provenance). |
+| `memory_delete` | Delete a memory item. |
+
+## Prediction & context
+
+| Tool | Purpose |
+|---|---|
+| `memory_predict` | Forecast the next likely event for a subject, with calibrated confidence. |
+| `memory_build_context` | Assemble a context bundle (memories + patterns + predictions) for a subject. |
+| `memory_prefetch_related` | Spreading-activation retrieval — surface memories linked to the current working set. |
+
+## Knowledge graph
+
+The engine builds a knowledge graph **automatically** as you observe — a
+deterministic **structural** pass (no LLM) for structured sources, and agent-run
+extraction (`memory_extract_pending` → `memory_commit_extraction`, above) for
+narrative text. Retrieval (`memory_search` / `memory_recall`) already draws on
+that graph structure, so there is no separate "query the graph" call on the local
+engine.
+
+| Tool | Purpose |
+|---|---|
+| `memory_graph` | **Hosted** — walk entities across every brain you're entitled to (cross-brain federated graph), merging facts with per-brain provenance. Available over the [hosted MCP endpoint](/integrations/mcp-overview). |
+
+## Diagnostics
+
+| Tool | Purpose |
+|---|---|
+| `memory_stats` | Counts and aggregates for the store. |
+
+<Callout type="info">
+The exact tool set depends on your engine version. Always trust the tool list
+your connected client reports.
+</Callout>
+
+## See also
+
+- [MCP overview](/integrations/mcp-overview) — transports and supported clients.
+- [Claude Code](/integrations/claude-code) · [Cursor](/integrations/cursor)
+- [Core concepts](/overview/concepts) — what a memory, subject, and prediction
+  are.

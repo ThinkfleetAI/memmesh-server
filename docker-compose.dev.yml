@@ -1,0 +1,27 @@
+## Local dev stack — postgres + redis only. The app itself runs on the
+## host via `npm run dev` for hot-reload. Host ports are 5433/6380 (not
+## the standard 5432/6379) so this stack can coexist with other local
+## postgres/redis instances on the dev machine.
+services:
+  db:
+    image: pgvector/pgvector:pg14
+    environment:
+      POSTGRES_DB: activepieces
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Kvillan123
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+
+  redis:
+    image: redis:7.0.7
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6380:6379"
+
+volumes:
+  postgres_data:
+  redis_data:

@@ -1,0 +1,101 @@
+---
+title: "API clients"
+description: "Attach MemMesh to your own agent through the Claude and OpenAI APIs, with no MCP client involved."
+---
+
+import { Callout } from "nextra/components";
+
+# API clients
+
+You don't need an MCP *application* to use MemMesh. Both major model APIs can
+attach a remote MCP server directly, which means your own agent gets memory
+without you writing any tool-calling code.
+
+This is usually the highest-leverage integration: it's how a product built on
+MemMesh gives memory to its users, rather than how one developer gives memory to
+their editor.
+
+## Claude API
+
+Pass the server in the `mcp_servers` array:
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()
+
+response = client.beta.messages.create(
+    model="claude-sonnet-5",
+    max_tokens=2048,
+    messages=[{"role": "user", "content": "What did we decide about the launch date?"}],
+    mcp_servers=[
+        {
+            "type": "url",
+            "url": "https://app.memmesh.ai/api/v1/brains/mcp-server/http",
+            "name": "memmesh",
+            "authorization_token": "mk_your_key_here",
+        }
+    ],
+    betas=["mcp-client-2025-04-04"],
+)
+```
+
+Claude calls `memory_search` itself when the question warrants it. To make it
+record as well, say so in the system prompt:
+
+```text
+You have persistent memory via MemMesh. Call memory_search before answering
+questions that depend on prior context, and memory_observe with the user's
+message, verbatim, after each turn.
+```
+
+## OpenAI API
+
+Attach it as a hosted MCP tool on the Responses API:
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+
+response = client.responses.create(
+    model="gpt-5",
+    input="What did we decide about the launch date?",
+    tools=[
+        {
+            "type": "mcp",
+            "server_label": "memmesh",
+            "server_url": "https://app.memmesh.ai/api/v1/brains/mcp-server/http",
+            "headers": {"Authorization": "Bearer mk_your_key_here"},
+            "require_approval": "never",
+        }
+    ],
+)
+```
+
+## Per-user memory
+
+The examples above use one MeshKey, so every request reads and writes one memory.
+That's right for a personal agent and wrong for a product with users.
+
+For multi-user products, issue a MeshKey per tenant and select it per request.
+The key determines whose memory is reached — there is no user parameter to pass,
+and no way for one key to read another tenant's rows.
+
+<Callout type="warning">
+Never send a customer-supplied key straight through to the model API. Keys are
+credentials: look them up server-side from your own session, and keep them out of
+anything the client can see.
+</Callout>
+
+## Direct REST
+
+If you'd rather not go through MCP at all, the memory API is documented under
+[API Reference](/api-reference/overview) — `search`, `observe`, and the rest as
+plain HTTP with an API key.
+
+## See also
+
+- [MCP Overview](/integrations/mcp-overview)
+- [TypeScript SDK](/integrations/sdk-typescript)
+- [API Reference](/api-reference/overview)

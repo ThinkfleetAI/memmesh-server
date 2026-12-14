@@ -1,0 +1,66 @@
+---
+title: "Licensing & Caps"
+description: "How MemMesh plans, entitlements, and usage caps work."
+---
+
+import { Callout } from "nextra/components";
+
+# Licensing & Caps
+
+MemMesh enforces capacity and feature access through a license that maps to a
+**plan**. Plans are sized along three dimensions, each with a distinct role.
+
+## The three dimensions
+
+- **Subjects — the headline ladder (stock limit).** A *subject* is one active
+  canonical entity in the memory graph. This is the number a buyer reasons
+  about; it's enforced by a live count of active entities, not a meter.
+- **Predictions — the value meter (flow limit + overage).** Bundled per plan;
+  on the higher paid tiers, usage beyond the bundle bills as overage.
+- **Events — fair use (flow limit, no charge).** A generous monthly cap that
+  hard-stops with an upgrade prompt when exceeded — never an automatic bill.
+
+## Plan tiers
+
+| Tier | Price/mo | Subjects | Projects | Predictions/mo | Events fair-use | Retention |
+|---|---|---|---|---|---|---|
+| Free | $0 | 1,000 | 1 | 1,000 | 10,000 | 30d |
+| Starter | $19 | 5,000 | 1 | 5,000 | 50,000 | 90d |
+| Growth | $79 | 25,000 | 3 | 20,000 | 200,000 | 180d |
+| Pro | $249 | 100,000 | Unlimited | 50,000 | 500,000 | 365d |
+| Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited | 7 years |
+
+Higher tiers add capabilities such as compliance tooling, SSO, vertical
+estimators, VPC deployment, and on-device licensing. Yearly billing is offered
+at 10× monthly (two months free).
+
+<Callout type="info">
+**Local Free tier vs. the plan number.** The plan table's Free row is sized at
+**1,000 subjects** (active canonical entities). The single-binary **local**
+engine enforces a separate, simpler cap: **500 items** — a raw count of stored
+memory rows, set by `entry_cap = 500` under `[free_tier]` in
+`~/.thinkfleet-memory/config.toml`. They measure different things (memory *items*
+vs. distinct *subjects*), so don't conflate the two numbers.
+</Callout>
+
+## Entitlements
+
+Beyond the numeric limits, the plan attaches **feature entitlements** —
+booleans that gate capabilities like compliance export/erasure, SSO, the
+health/finance verticals, on-device activation, and VPC deployment. A feature
+that isn't attached is denied; an attached limit that's left unset means
+unlimited.
+
+## Fail-soft behavior
+
+When the licensing/billing backend is unreachable, numeric limits fall back to
+the Free-tier defaults and feature booleans default **off** — fail-soft, never
+wide-open.
+
+<Callout type="info">
+This page summarizes the plan model for self-hosters. Exact entitlement codes,
+overage pricing, and enforcement details are maintained in the engine's billing
+configuration and may change — treat the figures here as indicative.
+</Callout>
+
+{/* TODO: link to the canonical plan spec / entitlement code reference and the compliance (GDPR export/erasure) docs once those public pages exist. */}

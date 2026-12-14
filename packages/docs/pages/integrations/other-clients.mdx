@@ -1,0 +1,132 @@
+---
+title: "Other clients"
+description: "Grok, Windsurf, Zed, VS Code, Cline, and any MCP client not covered by its own guide."
+---
+
+import { Callout } from "nextra/components";
+
+# Other clients
+
+Every MCP client connects to the same endpoint:
+
+```
+https://app.memmesh.ai/api/v1/brains/mcp-server/http
+```
+
+What differs is only where the config lives and whether the client signs in
+(OAuth) or takes a bearer token (MeshKey). If your client isn't listed here, the
+generic recipe at the bottom covers it.
+
+## Grok
+
+Grok added Bring Your Own MCP in 2026 and it's available on the free tier in the
+web app.
+
+1. Go to [grok.com/connectors](https://grok.com/connectors).
+2. **New Connector → Custom**.
+3. Paste the URL above and connect. Grok signs in via OAuth.
+
+Grok won't record memory unless asked. Add to your Grok custom instructions:
+*"Call memory_search before answering; call memory_observe with my message after
+each turn."*
+
+## Windsurf
+
+```json filename="~/.codeium/windsurf/mcp_config.json"
+{
+  "mcpServers": {
+    "memmesh": {
+      "serverUrl": "https://app.memmesh.ai/api/v1/brains/mcp-server/http",
+      "headers": { "Authorization": "Bearer mk_your_key_here" }
+    }
+  }
+}
+```
+
+## Zed
+
+```json filename="Zed settings.json"
+{
+  "context_servers": {
+    "memmesh": {
+      "source": "custom",
+      "url": "https://app.memmesh.ai/api/v1/brains/mcp-server/http",
+      "headers": { "Authorization": "Bearer mk_your_key_here" }
+    }
+  }
+}
+```
+
+## VS Code (GitHub Copilot)
+
+```json filename=".vscode/mcp.json"
+{
+  "servers": {
+    "memmesh": {
+      "type": "http",
+      "url": "https://app.memmesh.ai/api/v1/brains/mcp-server/http",
+      "headers": { "Authorization": "Bearer ${input:memmesh_key}" }
+    }
+  },
+  "inputs": [
+    {
+      "id": "memmesh_key",
+      "type": "promptString",
+      "description": "MemMesh MeshKey",
+      "password": true
+    }
+  ]
+}
+```
+
+Using an `input` keeps the key out of a file you might commit.
+
+## Cline
+
+Cline's MCP settings take the standard `mcpServers` map:
+
+```json
+{
+  "mcpServers": {
+    "memmesh": {
+      "type": "streamableHttp",
+      "url": "https://app.memmesh.ai/api/v1/brains/mcp-server/http",
+      "headers": { "Authorization": "Bearer mk_your_key_here" }
+    }
+  }
+}
+```
+
+## Any other MCP client
+
+<Callout type="info">
+Client config formats drift. If the shapes above don't match what your version
+expects, the three facts you need are: transport is **Streamable HTTP**, the URL
+is the one at the top of this page, and auth is either
+`Authorization: Bearer mk_…` or OAuth with no configuration at all.
+</Callout>
+
+For a client that supports OAuth, give it the URL and nothing else — MemMesh
+publishes RFC 9728 resource metadata, RFC 8414 authorization-server metadata, and
+an RFC 7591 registration endpoint, so a spec-compliant client configures itself.
+
+For a client that takes headers, issue a MeshKey from the Mesh Keys page and send
+it as a bearer token.
+
+Verify any client with:
+
+```bash
+curl -sS -X POST https://app.memmesh.ai/api/v1/brains/mcp-server/http \
+  -H "Authorization: Bearer mk_your_key_here" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+A tool list means the endpoint and key are good and anything still broken is
+client-side config.
+
+## See also
+
+- [MCP Overview](/integrations/mcp-overview)
+- [API clients](/integrations/api-clients) — attaching MemMesh to your own agent

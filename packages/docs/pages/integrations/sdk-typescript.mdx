@@ -1,0 +1,194 @@
+---
+title: "TypeScript SDK"
+description: "Use MemMesh memory, predictions, and behavior discovery directly from your own TypeScript application."
+---
+
+import { Callout } from "nextra/components";
+
+# TypeScript SDK
+
+When you're building your own agent rather than wiring an editor, use the
+MemMesh TypeScript SDK to call the engine directly — observe and recall memory,
+predict any target, and discover behaviors, without going through MCP.
+
+## Install
+
+```bash
+npm install @thinkfleet/memory-sdk
+```
+
+## Configure
+
+```ts
+import { ThinkFleetMemory } from "@thinkfleet/memory-sdk";
+
+const tf = new ThinkFleetMemory({
+  apiKey: process.env.THINKFLEET_API_KEY!,   // sk-...
+  projectId: process.env.THINKFLEET_PROJECT_ID!,
+  baseUrl: "https://app.memmesh.ai",          // optional — this is the default
+});
+```
+
+See [Scopes](/concepts/scopes) for what `projectId` and the other identifiers
+mean.
+
+## Observe & recall
+
+The primary way to `observe` is to hand the engine the **raw message** — send
+everything, and it extracts what's worth keeping and drops filler. It returns
+`{ saved, candidateCount }`: `saved` is only what the engine kept (empty for
+filler). Semantic search lives on the admin sub-resource.
+
+```ts
+// Observe — send the raw turn; the engine decides what to keep
+const res = await tf.memory.observe({
+  text: "We standardized on pnpm across all repos.",
+  role: "user",
+});
+console.log(`kept ${res.saved.length} of ${res.candidateCount} candidates`);
+
+// Semantic search / recall
+const hits = await tf.memory.admin.search({
+  query: "package manager convention",
+  limit: 10,
+});
+```
+
+<Callout type="info">
+**Legacy verbatim path.** Passing `content` (with an optional `subject` /
+`activityType`) instead of `text` stores that string **as-is**, bypassing
+extraction — kept for back-compat. Prefer `text` so the engine decides.
+</Callout>
+
+## Predict anything
+
+Declare *what* to predict and the engine predicts it from the subject's history
+— calibrated, with provenance, and **abstaining** when there isn't enough
+signal. The `kind` selects the model; you never pick one.
+
+```ts
+const p = await tf.lattice.predictTarget(
+  { kind: "customer", externalId: "acct-42" },
+  { kind: "event_occurrence", eventType: "subscription_cancelled" },
+  { horizonDays: 90 },
+);
+
+if (p.abstained) {
+  console.log("not enough signal —", p.abstentionReason);
+} else {
+  console.log(
+    `churn risk ${(p.probability * 100).toFixed(0)}% ` +
+    `[${(p.probabilityLower * 100).toFixed(0)}–${(p.probabilityUpper * 100).toFixed(0)}%]`,
+  );
+  console.log("why:", p.explanation, "| evidence:", p.evidenceMemoryIds);
+}
+```
+
+Target `kind` is one of `event_occurrence` | `numeric` | `event_time` |
+`anomaly`, and the kind selects the result fields (`probability*` / `value*` /
+`expectedAt*` / `anomalyScore`). See [Predictions](/concepts/predictions) for the
+full model.
+
+<Callout type="warning">
+Always check `abstained` first — an abstention means **unknown**, never low risk.
+</Callout>
+
+## Discover behaviors
+
+Find behaviors nobody predefined — cohesive groups of subjects that act alike —
+each with prevalence, stability, members, and explainable evidence.
+
+```ts
+const { behaviors } = await tf.behaviors.discover();
+
+for (const b of behaviors) {
+  console.log(
+    `${b.label} — ${(b.prevalence * 100).toFixed(0)}% of subjects, ` +
+    `stability ${b.stability.toFixed(2)}`,
+  );
+  console.log("  evidence:", b.exemplarEvidence.join(", "));
+}
+```
+
+An empty result means the engine abstained — not enough signal to assert a
+behavior — never "there are no behaviors". See
+[Behavior discovery](/concepts/behaviors) for the full model.
+
+## Resources reference
+
+The client groups methods into resources. The most-used ones:
+
+### `tf.memory`
+| Method | Purpose |
+|---|---|
+| `observe(body)` / `observeImage` / `observeVoice` / `observeDocument` | Send raw input — `{ text, role? }` for a message (or legacy `{ subject, content }`); the engine decides what to keep and returns `{ saved, candidateCount }`. |
+| `ingestMedia(body)` | Ingest image/audio/document, extract text, and run the observe pipeline. |
+| `mine(params?)` | List the current user's memories across scopes. |
+| `explain(id)` | Provenance for a memory — the raw sources behind a pattern. |
+| `submitFeedback(body)` | Reinforce or flag a memory item. |
+| `delete(id)` | Delete one of your own memory items. |
+
+### `tf.memory.admin`
+Full admin surface — requires `READ_MEMORY` / `WRITE_MEMORY` permission.
+
+| Method | Purpose |
+|---|---|
+| `search({ query, limit })` | Semantic search across visible scopes. |
+| `list` / `listPlatform` / `listPendingReview` / `stats` | Read + admin views. |
+| `create(body)` / `update` / `confirm` / `promote` / `delete` | Explicit memory writes + lifecycle. |
+| `consolidate` / `dedup` / `reflect` / `backfillEmbeddings` | Quality + extraction passes. |
+| `prefetchRelated(body)` | Anticipatory graph retrieval. |
+
+### `tf.lattice`
+| Method | Purpose |
+|---|---|
+| `predict(body)` | Pattern projection, or declared-target prediction (pass `target`). |
+| `predictTarget(subject, target, opts)` | Typed [predict-anything](#predict-anything) helper. |
+| `getProfile(subject)` | Behavioral profile snapshot. |
+| `getCohort` / `predictByCohort` | "People like X" cohorts + cohort-aggregated predictions. |
+| `extractPatterns` / `mineMemories` | (Re)mine behavior patterns. |
+| `getCalibration` | Confidence-vs-realized reliability report. |
+
+### `tf.behaviors`
+| Method | Purpose |
+|---|---|
+| `discover(params?)` | [Emergent behavior discovery](#discover-behaviors). |
+
+### `tf.typed` — typed attributes
+Register typed attribute schemas and ingest numeric/typed observations that feed
+`numeric` / `anomaly` predictions.
+
+```ts
+await tf.typed.registerAttribute({ key: "order_total", dataType: "number" });
+await tf.typed.ingest({ subject, attributeKey: "order_total", value: 42.0 });
+const rows = await tf.typed.queryObservations({ subject, attributeKey: "order_total" });
+```
+Also: `listAttributes`, `enqueue`, `accumulator`.
+
+### `tf.financial` — financial vertical
+Ingest market data and read calibrated signals (requires the finance entitlement).
+
+```ts
+await tf.financial.ingestPrices(prices);
+const profile = await tf.financial.getProfile(subject);   // indicators + portfolio risk
+const calls = await tf.financial.predict({ subject });    // calibrated buy/sell/hold
+```
+Also: `ingestPrice`, `ingestFundamentals`, `ingestHolding`, `ingestNews`,
+`reconcile`, `getCalibration`.
+
+### `tf.health` — health vertical
+Record signals and read decision-support estimates — never a diagnosis (requires
+the health entitlement).
+
+```ts
+await tf.health.recordBiomarker(subject, { name: "hba1c", value: 5.6 });
+const profile = await tf.health.getProfile(subject);
+const risk = await tf.health.getCohortRisk({ /* … */ });
+```
+Also: `recordDemographics`, `recordCondition`.
+
+<Callout type="info">
+The `financial` and `health` resources are gated by their vertical entitlements
+(included on Pro / Enterprise). See
+[Licensing & caps](/self-hosting/licensing-and-caps).
+</Callout>

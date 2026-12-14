@@ -1,0 +1,120 @@
+---
+title: "Quickstart"
+description: "Get MemMesh memory into your AI editor in a few minutes."
+---
+
+import { Callout, Cards } from "nextra/components";
+
+# Quickstart
+
+This quickstart wires the MemMesh memory engine into your editor as an MCP
+server. The recommended path is **fully local**: one command installs the engine
+and points your editor at it over a local **stdio** connection. **No API key, no
+server, no Docker.**
+
+<Callout type="info">
+**No API key needed for local use.** The local engine stores everything in a
+SQLite file on your machine (`~/.thinkfleet-memory/memory.db`) and runs on the
+Free tier out of the box.
+</Callout>
+
+## Prerequisites
+
+- An AI editor that speaks MCP — Claude Code, Cursor, Windsurf, or Codex.
+- Node.js 18+ (to run the `npx` installer).
+
+## 1. Install with one command
+
+The `@memmesh/cli` npm package is a thin shim: it resolves the
+`thinkfleet-memory` engine binary and runs the installer, which writes the MCP
+server config into your editor.
+
+```bash
+npx @memmesh/cli install
+```
+
+Run bare, it wires **every detected tool**. Target one with `--tool`:
+
+```bash
+npx @memmesh/cli install --tool claude-code
+```
+
+Swap `claude-code` for `cursor`, `windsurf`, or `codex`. The installer writes the
+MCP server entry and the agent teaching skill, preserving any servers you already
+have.
+
+<Callout type="warning">
+**The prebuilt binary release channel isn't live yet.** Until it is, the shim
+can't auto-download the engine — point it at a `thinkfleet-memory` binary you
+already have, or build one from source (see below):
+
+```bash
+THINKFLEET_BINARY=/path/to/thinkfleet-memory npx @memmesh/cli install
+```
+
+If you have the binary on your `$PATH`, you can also run it directly:
+`thinkfleet-memory install --tool claude-code`.
+</Callout>
+
+<Callout type="info" emoji="💡">
+Run the installer with `--dry-run` to preview the exact config that *would* be
+written without touching any files. See the
+[Installer & doctor](/integrations/installer) page for all flags and the
+`doctor` diagnostic.
+</Callout>
+
+## 2. Build the engine from source (until releases ship)
+
+While the release channel is being wired up, build the engine from the
+`thinkfleet-memory-engine` source tree with a Rust toolchain (`cargo`):
+
+```bash
+cargo build --release
+# binary at ./target/release/thinkfleet-memory
+```
+
+Put that path in `THINKFLEET_BINARY` (or on your `$PATH`) before running the
+installer.
+
+## 3. Restart and verify
+
+Restart your editor so it picks up the new MCP server. The MemMesh memory tools
+(`memory_observe`, `memory_save`, `memory_search`, `memory_recall`, and more)
+should now appear in the tool list — see the full
+[MCP tool reference](/integrations/mcp-tools).
+
+Check the install any time with the built-in diagnostic:
+
+```bash
+thinkfleet-memory doctor
+```
+
+## 4. Use it
+
+In your editor's chat, try:
+
+- *"Remember that the EU region requires data residency in eu-west-1."* — writes
+  a memory.
+- *"What rules do we have for refunds?"* — searches your project's memories.
+
+On Claude Code, an auto-observe hook also runs `thinkfleet-memory observe` on
+every prompt, so the engine captures facts without you asking. See the
+[Claude Code integration](/integrations/claude-code) for details.
+
+## Hosted access
+
+<Callout type="info">
+**Hosted is available.** The managed, multi-tenant platform runs at
+`app.memmesh.ai` — connect any MCP client to a brain over HTTP with a project
+token (see [MCP Overview](/integrations/mcp-overview)). Prefer to keep everything
+on your machine? Run the local engine, or [self-host](/self-hosting/docker) the
+stack on your own infrastructure — both are fully supported.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Cards.Card title="Installer & doctor — flags, env knobs, diagnostics, and hosted pairing." href="/integrations/installer" arrow />
+  <Cards.Card title="Concepts — understand what gets stored and why." href="/overview/concepts" arrow />
+  <Cards.Card title="Claude Code (in depth) — local-first setup and tool verification." href="/integrations/claude-code" arrow />
+</Cards>

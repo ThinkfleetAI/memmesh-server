@@ -1,0 +1,94 @@
+# See http://help.github.com/ignore-files/ for more about ignoring files.
+
+pieces-cache-db-*.sqlite
+
+# compiled output
+dist
+tmp
+.turbo/
+/out-tsc
+firebase-admin-sdk.json
+dev
+/cache
+/logs/
+.env
+
+# SDK Build
+builds
+
+# dependencies
+node_modules
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+/cache
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# misc
+/.sass-cache
+/connect.lock
+/coverage
+/libpeerconnection.log
+npm-debug.log
+yarn-error.log
+testem.log
+/typings
+.turbo/
+# System Files
+.DS_Store
+Thumbs.db
+
+
+.angular
+activepieces-engine.js
+.history/
+
+# produced by unsandboxed engine execution
+.pnpm-store
+
+# produced by backend tests
+.npm-cache
+
+# scratch pad
+scratch.md
+
+# environment variables
+.env
+
+.cursor/rules/nx-rules.mdc
+.github/instructions/nx.instructions.md
+
+# Turborepo
+.turbo
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/redis-binaries/
+
+# Rust
+/target/
+**/*.rs.bk
+deploy/k8s/*/secret.yaml
+# Kubernetes Secret manifests never live in git — real values come from AWS
+# Secrets Manager (thinkfleet/{prod,qa}/...). See deploy/k8s/README.md.
+# `*.yaml.template` placeholder files are still allowed.
+deploy/k8s/**/secret*.yaml
+
+# Downloaded ONNX model weights for the local embedding provider (fastembed).
+# ~129 MB, machine-local, and regenerated on demand — but untracked rather than
+# ignored, it lands in any `git add -A` and is trivially committed by accident.
+.fastembed_cache/

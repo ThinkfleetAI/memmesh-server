@@ -1,0 +1,75 @@
+// Check access-control-list.ts for the list of permissions, you can add new permissions there, restart the main server to apply the changes
+export enum Permission {
+    READ_APP_CONNECTION = 'READ_APP_CONNECTION',
+    WRITE_APP_CONNECTION = 'WRITE_APP_CONNECTION',
+    READ_FLOW = 'READ_FLOW',
+    WRITE_FLOW = 'WRITE_FLOW',
+    UPDATE_FLOW_STATUS = 'UPDATE_FLOW_STATUS',
+    WRITE_INVITATION = 'WRITE_INVITATION',
+    READ_INVITATION = 'READ_INVITATION', 
+    READ_PROJECT_MEMBER = 'READ_PROJECT_MEMBER',
+    WRITE_PROJECT_MEMBER = 'WRITE_PROJECT_MEMBER',
+    WRITE_PROJECT_RELEASE = 'WRITE_PROJECT_RELEASE',
+    READ_PROJECT_RELEASE = 'READ_PROJECT_RELEASE',
+    READ_RUN = 'READ_RUN',
+    WRITE_RUN = 'WRITE_RUN',
+    READ_FOLDER = 'READ_FOLDER',
+    WRITE_FOLDER = 'WRITE_FOLDER',
+    WRITE_ALERT = 'WRITE_ALERT',
+    READ_ALERT = 'READ_ALERT',
+    READ_MCP = 'READ_MCP',
+    WRITE_MCP = 'WRITE_MCP',
+    READ_BRAIN = 'READ_BRAIN',
+    WRITE_BRAIN = 'WRITE_BRAIN',
+    READ_CHATBOT = 'READ_CHATBOT',
+    WRITE_CHATBOT = 'WRITE_CHATBOT',
+    WRITE_PROJECT = 'WRITE_PROJECT',
+    READ_PROJECT = 'READ_PROJECT',
+    READ_TODOS = 'READ_TODOS',
+    WRITE_TODOS = 'WRITE_TODOS',
+    READ_TABLE = 'READ_TABLE',
+    WRITE_TABLE = 'WRITE_TABLE',
+    READ_KNOWLEDGE_BASE = 'READ_KNOWLEDGE_BASE',
+    WRITE_KNOWLEDGE_BASE = 'WRITE_KNOWLEDGE_BASE',
+    EXECUTE_AGENT = 'EXECUTE_AGENT',
+    READ_CREW = 'READ_CREW',
+    WRITE_CREW = 'WRITE_CREW',
+    EXECUTE_CREW = 'EXECUTE_CREW',
+    // Governance permissions
+    READ_AUDIT = 'READ_AUDIT',
+    // Lead Gen
+    READ_LEAD_GEN = 'READ_LEAD_GEN',
+    WRITE_LEAD_GEN = 'WRITE_LEAD_GEN',
+    // Agent Memory
+    READ_MEMORY = 'READ_MEMORY',
+    WRITE_MEMORY = 'WRITE_MEMORY',
+    // Secrets vault — gates human reveal of a stored credential (more
+    // sensitive than the READ_BRAIN list/create the broker uses).
+    READ_SECRETS = 'READ_SECRETS',
+    WRITE_SECRETS = 'WRITE_SECRETS',
+    // Steward-tier: adjudicate the review queue (confirm/reject/promote),
+    // run consolidation/dedup/reflection, and set precedence + retrieval policy.
+    MANAGE_MEMORY_POLICY = 'MANAGE_MEMORY_POLICY',
+    // Data Catalog
+    READ_DATA_CATALOG = 'READ_DATA_CATALOG',
+    // Org Chart & Dashboard
+    READ_ORG_CHART = 'READ_ORG_CHART',
+    WRITE_ORG_CHART = 'WRITE_ORG_CHART',
+    // Configuration items
+    READ_ENGAGEMENT = 'READ_ENGAGEMENT',
+    WRITE_ENGAGEMENT = 'WRITE_ENGAGEMENT',
+    READ_CHANNELS = 'READ_CHANNELS',
+    WRITE_CHANNELS = 'WRITE_CHANNELS',
+    READ_DOCUMENTS = 'READ_DOCUMENTS',
+    WRITE_DOCUMENTS = 'WRITE_DOCUMENTS',
+    READ_MEDIA = 'READ_MEDIA',
+    WRITE_MEDIA = 'WRITE_MEDIA',
+    // Developer
+    READ_WORKSPACE = 'READ_WORKSPACE',
+    WRITE_WORKSPACE = 'WRITE_WORKSPACE',
+}
+
+export enum RoleType {
+    DEFAULT = 'DEFAULT',
+    CUSTOM = 'CUSTOM',
+}

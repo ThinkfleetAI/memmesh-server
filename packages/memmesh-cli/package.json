@@ -1,0 +1,32 @@
+{
+  "name": "@memmesh/cli",
+  "version": "0.1.0",
+  "description": "Wire MemMesh persistent memory into your AI tools over MCP — one command.",
+  "bin": {
+    "memmesh": "bin/memmesh.js"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "memory",
+    "ai",
+    "agents",
+    "claude",
+    "cursor",
+    "memmesh"
+  ],
+  "homepage": "https://memmesh.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ThinkfleetAI/memory-thinkfleet.git",
+    "directory": "packages/memmesh-cli"
+  },
+  "license": "UNLICENSED",
+  "private": false
+}

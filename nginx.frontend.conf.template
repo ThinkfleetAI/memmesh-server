@@ -1,0 +1,102 @@
+events{}
+http {
+    include /etc/nginx/mime.types;
+    client_max_body_size 100m;
+
+    server_tokens off;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    server {
+        listen 80;
+        server_name localhost;
+        root /usr/share/nginx/html;
+        index index.html;
+
+        error_page 404 /404.html;
+        location = /404.html {
+            root /usr/share/nginx/html;
+            try_files $uri $uri/ /index.html;
+        }
+
+        location /socket.io {
+            proxy_pass http://${API_BACKEND_URL}/socket.io;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "Upgrade";
+            proxy_set_header Host $host;
+            proxy_read_timeout 900s;
+            proxy_send_timeout 900s;
+        }
+
+        location ~* ^/(?!api/).*.(css|js|jpg|jpeg|png|gif|ico|svg)$ {
+            root /usr/share/nginx/html;
+            add_header Expires "0";
+            add_header Cache-Control "public, max-age=31536000, immutable";
+        }
+
+        # OAuth discovery for MCP clients. RFC 8414 / RFC 9728 put these
+        # documents on the ORIGIN root, not under /api, so without these blocks
+        # they fall through to `location /` and are answered with the SPA's
+        # index.html — which a connector reads as "no authorization server here"
+        # and gives up on. proxy_pass carries a URI so the full path reaches the
+        # API (unlike /api/, which is deliberately stripped).
+        location /.well-known/oauth-authorization-server {
+            proxy_pass http://${API_BACKEND_URL}/.well-known/oauth-authorization-server;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /.well-known/oauth-protected-resource {
+            proxy_pass http://${API_BACKEND_URL}/.well-known/oauth-protected-resource;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /.well-known/openid-configuration {
+            proxy_pass http://${API_BACKEND_URL}/.well-known/openid-configuration;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        # Use the default language for the root of the application
+        location / {
+           root /usr/share/nginx/html;
+           try_files $uri $uri/ /index.html?$args;
+           add_header Cache-Control "public, max-age=120";
+        }
+
+        location /api/ {
+            proxy_pass http://${API_BACKEND_URL}/;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "Upgrade";
+            proxy_set_header Host $host;
+            proxy_read_timeout 900s;
+            proxy_send_timeout 900s;
+
+            # SSE specific settings
+            proxy_buffering off;
+            proxy_cache off;
+        }
+
+        # Direct /v1/ API access (used by Stripe webhooks, external integrations)
+        location /v1/ {
+            proxy_pass http://${API_BACKEND_URL}/v1/;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_read_timeout 900s;
+            proxy_send_timeout 900s;
+        }
+    }
+}

@@ -1,0 +1,46 @@
+<!-- Keep title and favicon in one line, so the github actions remove them correctly -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <base href="/" />
+  <title><%= apTitle %></title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/x-icon" href="<%= apFavicon %>">
+  <link rel="stylesheet" href="/src/styles.css" />
+
+  <!-- SEO & Social Sharing -->
+  <meta name="description" content="<%= apDescription %>" />
+
+  <!-- Open Graph (Facebook, LinkedIn, iMessage, etc.) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="<%= apTitle %>" />
+  <meta property="og:description" content="<%= apDescription %>" />
+  <meta property="og:image" content="<%= apOgImage %>" />
+  <meta property="og:url" content="<%= apBaseUrl %>" />
+  <meta property="og:site_name" content="<%= apTitle %>" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="<%= apTitle %>" />
+  <meta name="twitter:description" content="<%= apDescription %>" />
+  <meta name="twitter:image" content="<%= apOgImage %>" />
+
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GF3D80XL3B"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-GF3D80XL3B');
+  </script>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
+</html>

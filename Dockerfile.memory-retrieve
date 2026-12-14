@@ -1,0 +1,94 @@
+# Dockerfile.memory-retrieve
+#
+# Multi-stage Rust build for the hot-path gRPC service.
+#
+# Build context: project root (so the build has access to the sibling
+# thinkfleet-memory-engine via a relative path dep). Use:
+#
+#   docker build \
+#     -f Dockerfile.memory-retrieve \
+#     -t memory-retrieve:dev \
+#     --build-context engine=../thinkfleet-memory-engine \
+#     .
+#
+# In CI/CD the engine is fetched separately (git submodule or a
+# downloaded tarball) and mounted as `engine`.
+
+# ── Stage 1: build ──────────────────────────────────────────────────
+# Rust 1.88 minimum:
+#   - base64ct 1.8.3 declares edition2024 (stabilized in 1.85)
+#   - home 0.5.12 (transitive via git/ssh helpers) requires 1.88
+# Floating "rust:1-bookworm" tracks the current stable minor (1.88+ as
+# of this commit) so we don't churn the Dockerfile on every release.
+FROM rust:1-bookworm AS builder
+
+# protoc is needed by tonic-build at compile time.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    protobuf-compiler \
+    pkg-config \
+    libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Build memory-retrieve straight from the engine workspace — the single
+# source of truth. We deliberately do NOT build the SaaS repo's vendored
+# crates/memory-retrieve: that copy drifted ~4 days behind and lacks
+# embed-on-save (so the bge-large box never gets called), Backfill/GetStats/
+# Estimate, the estimators, and consolidation. The engine crate is a strict
+# superset — it implements every SaaS RPC plus those — so building it here
+# keeps QA on one canonical binary and retires the fork.
+# Cache-bust BEFORE the COPY. The named `engine` build-context does NOT reliably
+# invalidate the gha layer cache, so the COPY layer (and everything after it,
+# incl. the cargo-build binary) can be served stale even when the engine commit
+# changed — the image digest then only differs on metadata layers. Placing the
+# SHA bust before the COPY forces the re-copy to pull fresh engine source and the
+# compile to re-run. Fed the engine commit SHA from the workflow.
+ARG ENGINE_SHA=dev
+RUN echo "building memory-retrieve from engine ${ENGINE_SHA}"
+
+COPY --from=engine . /thinkfleet-memory-engine
+WORKDIR /thinkfleet-memory-engine
+
+# `remote` compiles the RemoteEmbedder in so the engine can call the dedicated
+# bge-large embed-server (set via THINKFLEET_EMBEDDINGS_PROVIDER=remote). The
+# feature lives on the engine's memory-retrieve crate (forwards to
+# memory-embed/remote).
+RUN cargo build --release -p memory-retrieve --features remote,opensearch
+
+# ── Stage 2: runtime ───────────────────────────────────────────────
+FROM debian:bookworm-slim AS runtime
+
+# grpc_health_probe — bundled so the k8s livenessProbe/readinessProbe
+# (deploy/k8s/memory-qa/deployment-memory-retrieve.yaml) can exec it.
+# The Memory service implements thinkfleet.memory.v1.Memory; the
+# probe queries that name via the gRPC reflection-free Health RPC.
+ARG GRPC_HEALTH_PROBE_VERSION=v0.4.34
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    libssl3 \
+    wget \
+    && wget -qO /usr/local/bin/grpc_health_probe \
+       "https://github.com/grpc-ecosystem/grpc-health-probe/releases/download/${GRPC_HEALTH_PROBE_VERSION}/grpc_health_probe-linux-$(dpkg --print-architecture)" \
+    && chmod +x /usr/local/bin/grpc_health_probe \
+    && apt-get purge -y wget \
+    && apt-get autoremove -y \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Run as non-root to match the k8s securityContext.
+RUN groupadd --system --gid 1000 memory && \
+    useradd  --system --uid 1000 --gid memory --no-create-home memory
+
+COPY --from=builder /thinkfleet-memory-engine/target/release/memory-retrieve /app/memory-retrieve
+RUN chown -R memory:memory /app
+USER memory
+
+# gRPC default port — set MEMORY_GRPC_ADDR to override.
+EXPOSE 50051
+
+# MEMORY_DATABASE_URL is required at runtime — supplied by the
+# orchestrator (docker-compose env, k8s ConfigMap+Secret, etc.).
+ENV RUST_LOG=info
+
+ENTRYPOINT ["/app/memory-retrieve"]

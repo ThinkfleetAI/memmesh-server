@@ -1,0 +1,51 @@
+import { t } from 'i18next';
+import { useNavigate } from 'react-router-dom';
+
+import { Button } from '@/components/ui/button';
+
+export type FeatureKey =
+  | 'PROJECTS'
+  | 'BRANDING'
+  | 'PIECES'
+  | 'TEMPLATES'
+  | 'TEAM'
+  | 'GLOBAL_CONNECTIONS'
+  | 'USERS'
+  | 'EVENT_DESTINATIONS'
+  | 'API'
+  | 'SSO'
+  | 'AUDIT_LOGS'
+  | 'ENVIRONMENT'
+  | 'ISSUES'
+  | 'ANALYTICS'
+  | 'ALERTS'
+  | 'ENTERPRISE_PIECES'
+  | 'UNIVERSAL_AI'
+  | 'SIGNING_KEYS'
+  | 'CUSTOM_ROLES'
+  | 'AGENTS'
+  | 'TABLES'
+  | 'TODOS'
+  | 'BILLING'
+  | 'MCPS';
+
+type RequestTrialProps = {
+  featureKey: FeatureKey;
+  customButton?: React.ReactNode;
+  buttonVariant?: 'default' | 'outline-primary';
+};
+
+export const RequestTrial = ({
+  buttonVariant = 'default',
+}: RequestTrialProps) => {
+  const navigate = useNavigate();
+
+  return (
+    <Button
+      variant={buttonVariant}
+      onClick={() => navigate('/platform/setup/billing')}
+    >
+      {t('Upgrade Plan')}
+    </Button>
+  );
+};

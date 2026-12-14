@@ -1,0 +1,107 @@
+---
+title: "ChatGPT"
+description: "Connect MemMesh to ChatGPT as a custom MCP plugin, including where OpenAI moved the developer-mode toggle."
+---
+
+import { Callout, Steps } from "nextra/components";
+
+# ChatGPT
+
+ChatGPT connects to MemMesh as a custom MCP server. The setting is real but well
+hidden, and it moved recently — most "I can't find connectors in ChatGPT"
+confusion traces to the rename below.
+
+<Callout type="warning">
+**Connectors is now called Plugins.** OpenAI renamed the section in July 2026.
+If a guide tells you to look under Settings → Connectors → Advanced, that section
+is now **Settings → Plugins → Advanced settings**.
+</Callout>
+
+Developer mode is available on Plus, Pro, Business, Enterprise, and Edu plans, on
+the web app. On Business and Enterprise an admin must enable it first under
+**Workspace Settings → Permissions & Roles → Connected Data → Developer mode**.
+
+## Add the plugin
+
+<Steps>
+
+### Turn on developer mode
+
+In ChatGPT on the web, open **Settings → Plugins**. Scroll past the installed
+plugins to **Advanced settings** at the bottom of the list, and switch on
+**Developer mode**.
+
+### Add the server
+
+A `+` now appears at the top of the Plugins panel. Click it and paste:
+
+```
+https://app.memmesh.ai/api/v1/brains/mcp-server/http
+```
+
+Name it `MemMesh`. For authentication choose **OAuth**, and leave any client ID
+and secret fields blank — MemMesh registers ChatGPT dynamically.
+
+### Sign in
+
+ChatGPT registers itself with MemMesh automatically and opens a sign-in window.
+Sign in with the account that owns your memory.
+
+### Check the tools
+
+MemMesh exposes `search` and `fetch` — the two names ChatGPT's research mode
+requires — alongside `memory_search`, `memory_observe`, `memory_recall`,
+`memory_remember`, and `memory_graph`.
+
+</Steps>
+
+## Permissions
+
+The **Permissions** row at the top of the Plugins panel controls when ChatGPT
+asks before running a tool. MemMesh annotates every tool with the MCP read-only
+and destructive hints, so on the default *"Allow low-risk actions"* setting
+searches run without interrupting you while writes still ask.
+
+## Make it remember on its own
+
+ChatGPT has no automatic hook for this. Put a standing instruction in **Settings
+→ Personalization → Custom instructions**:
+
+```text
+Before answering, call MemMesh memory_search to load relevant context.
+After each turn, call memory_observe with my message, verbatim.
+```
+
+## Verify cross-platform recall
+
+This is the part worth testing, because it's the part that isn't obvious. In
+ChatGPT:
+
+> Remember that our Q3 launch slipped to November 12th.
+
+Then open [Claude](/integrations/claude-web) with MemMesh connected and ask:
+
+> When is the Q3 launch?
+
+Same memory, different vendor. Neither model was trained on it and neither is
+storing it — MemMesh is.
+
+## Troubleshooting
+
+**No `+` button after enabling developer mode.** Reload the page. On Business and
+Enterprise, also confirm your workspace admin has enabled developer mode.
+
+**"Failed to connect."** Check the URL includes `/api`. Without it the path 404s
+and ChatGPT can't discover the authorization server.
+
+**Research mode won't use the plugin.** Research mode only drives connectors that
+expose tools named exactly `search` and `fetch`. MemMesh does; if they're missing
+from the tool list, remove and re-add the plugin to refresh it.
+
+**Sign-in loops.** The account has no MemMesh project yet. Sign in at
+[app.memmesh.ai](https://app.memmesh.ai) once first.
+
+## See also
+
+- [Claude web](/integrations/claude-web) — the other half of the demo above
+- [MCP Overview](/integrations/mcp-overview)
